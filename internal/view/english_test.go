@@ -5,8 +5,6 @@ import (
 	"time"
 	"unicode"
 
-	"flowlog-desktop/internal/lang"
-
 	"github.com/egoist/mygo/ui"
 )
 
@@ -15,8 +13,7 @@ import (
 // 它不判定失败：样例数据本身是中文（待办内容、随笔正文、学记科目），
 // 需要人眼区分「漏翻的界面文案」与「用户数据」。
 func TestEnglishPreviews(t *testing.T) {
-	lang.Set(lang.English)
-	defer lang.Set(lang.Chinese)
+	useLocale(t, "en")
 
 	a := sampleApp(t)
 	for _, path := range []string{"/", "/study", "/notes", "/todo", "/settings"} {
@@ -40,13 +37,4 @@ func hasHan(s string) bool {
 		}
 	}
 	return false
-}
-
-// TestLangProbe 确认词典能查到几句常见文案。
-func TestLangProbe(t *testing.T) {
-	lang.Set(lang.English)
-	defer lang.Set(lang.Chinese)
-	for _, s := range []string{"在学记里查看全部", "全部待办", "晚上好", "首页", "写今天的学记"} {
-		t.Logf("%s => %q", s, lang.T(s))
-	}
 }

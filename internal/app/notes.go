@@ -1,11 +1,11 @@
 package app
 
 import (
-	"flowlog-desktop/internal/lang"
 	"strings"
 	"time"
 
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 )
 
 // 随笔的动作：写、改、删、搜索。
@@ -54,7 +54,7 @@ func (a *App) SaveNoteEditor() {
 	a.NoteEditor.Err = ""
 	text := strings.TrimSpace(a.NoteEditor.Text)
 	if text == "" {
-		a.NoteEditor.Err = "写点什么再保存"
+		a.NoteEditor.Err = locales.ErrorWriteSomething()
 		return
 	}
 	date := a.NoteEditor.Date.Format(model.DateLayout)
@@ -78,7 +78,7 @@ func (a *App) SaveNoteEditor() {
 	}
 	a.sortNotes()
 	a.NoteEditor.Open = false
-	a.Toast(lang.T("已保存"), lang.Format("随笔 · %s", model.DisplayDate(date)))
+	a.Toast(locales.CommonSaved(), locales.JournalTitleWith(model.DisplayDate(date)))
 }
 
 // noteIndex 返回某条随笔在 Notes 里的下标。
@@ -115,9 +115,9 @@ func (a *App) AskDeleteNote(id string) {
 	text := firstLine(a.Notes[i].Text)
 	a.Confirm = ConfirmState{
 		Open:    true,
-		Title:   "删除这条随笔？",
-		Message: lang.Format("「%s」，删除后无法恢复。", text),
-		Yes:     "删除",
+		Title:   locales.JournalDeleteConfirm(),
+		Message: locales.JournalDeleteMessage(text),
+		Yes:     locales.CommonDelete(),
 		YesFunc: func() { a.DeleteNote(id) },
 	}
 }
@@ -130,13 +130,13 @@ func (a *App) DeleteNote(id string) {
 	}
 	removed := a.Notes[i]
 	if err := a.Store.DeleteNote(id); err != nil {
-		a.ToastError("删除随笔失败", err.Error())
+		a.ToastError(locales.JournalDeleteFailed(), err.Error())
 		return
 	}
 	a.Notes = append(a.Notes[:i], a.Notes[i+1:]...)
-	a.ToastUndo("已删除随笔", "撤销", func() {
+	a.ToastUndo(locales.JournalDeleted(), locales.CommonUndo(), func() {
 		if err := a.Store.SaveNote(removed); err != nil {
-			a.ToastError("恢复随笔失败", err.Error())
+			a.ToastError(locales.JournalRestoreFailed(), err.Error())
 			return
 		}
 		a.Notes = append(a.Notes, removed)

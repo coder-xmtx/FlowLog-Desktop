@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"flowlog-desktop/internal/shared/lang/locales"
 	"flowlog-desktop/resources"
 
 	"github.com/egoist/mygo/ui"
@@ -63,7 +64,7 @@ func MyGoVersionText() string {
 	if v := MyGoVersion(); v != "" && v != "(devel)" {
 		return v
 	}
-	return "本地构建"
+	return locales.UpdateLocalBuild()
 }
 
 // GoVersion 返回编译这个程序用的 Go 版本。

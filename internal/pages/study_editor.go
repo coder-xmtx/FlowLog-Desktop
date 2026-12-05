@@ -4,6 +4,7 @@ import (
 	"flowlog-desktop/internal/app"
 	design "flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -18,12 +19,12 @@ func StudyEditor(c *ui.Context, a *app.App) {
 	p := design.PaletteOf(c)
 	editing := a.Editor.EntryID != ""
 
-	title := "写今天的学记"
+	title := locales.StudyWriteToday()
 	switch {
 	case editing:
-		title = "编辑这条记录"
+		title = locales.StudyEditEntry()
 	case a.Editor.Date.Format(model.DateLayout) != a.Today:
-		title = "补记 " + model.DisplayDate(a.Editor.Date.Format(model.DateLayout))
+		title = locales.StudyBackfillTitle(model.DisplayDate(a.Editor.Date.Format(model.DateLayout)))
 	}
 
 	design.Dialog(c, &a.Editor.Open, func() {
@@ -37,12 +38,12 @@ func StudyEditor(c *ui.Context, a *app.App) {
 		ui.Column(c).Width(560).Gap(16).Children(func() {
 			// 标题行
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				design.Text(c, title).FontSize(design.FontHeading).FontWeight(600).
+				ui.Text(c, title).FontSize(design.FontHeading).FontWeight(600).
 					TextColor(p.OnSurface).SingleLine()
 				ui.Spacer(c)
-				design.Text(c, app.CmdName+design.T(" + Enter 保存")).FontSize(design.FontTiny).
+				ui.Text(c, app.CmdName+locales.CommonSaveShortcut()).FontSize(design.FontTiny).
 					TextColor(p.OnSurfaceVariant)
-				design.IconButton(c, "close-editor", "关闭", design.IconClose, func() {
+				design.IconButton(c, "close-editor", locales.CommonClose(), design.IconClose, func() {
 					a.Editor.Open = false
 				})
 			})
@@ -56,7 +57,7 @@ func StudyEditor(c *ui.Context, a *app.App) {
 								ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 									ui.Icon(c, design.IconCalendar).FontSize(design.FontCaption).
 										TextColor(p.OnSurfaceVariant)
-									design.Text(c, "日期").FontSize(design.FontCaption).
+									ui.Text(c, locales.FieldDate()).FontSize(design.FontCaption).
 										TextColor(p.OnSurfaceVariant)
 								})
 								ui.Text(c, model.DisplayDate(a.Editor.Date.Format(model.DateLayout))).
@@ -64,15 +65,15 @@ func StudyEditor(c *ui.Context, a *app.App) {
 							})
 						} else {
 							ui.Column(c).Width(168).Children(func() {
-								ui.Field(c, "日期", func() {
-									ui.DateInput(c.Key("editor-date"), &a.Editor.Date).Label(design.T("日期"))
+								ui.Field(c, locales.FieldDate(), func() {
+									ui.DateInput(c.Key("editor-date"), &a.Editor.Date).Label(locales.FieldDate())
 								})
 							})
 						}
 						ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-							ui.Field(c, "科目", func() {
+							ui.Field(c, locales.FieldSubject(), func() {
 								ui.Autocomplete(c.Key("editor-subject"), &a.Editor.Subject, a.Subjects()).
-									Placeholder("计算机组成原理").Label(design.T("科目")).AutoFocus()
+									Placeholder(locales.StudyExampleSubject()).Label(locales.FieldSubject()).AutoFocus()
 							})
 						})
 					})
@@ -80,43 +81,43 @@ func StudyEditor(c *ui.Context, a *app.App) {
 					// 章、节分成两个可选输入框
 					ui.Row(c).Gap(12).AlignItems(ui.Start).Children(func() {
 						ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-							ui.Field(c, "章", func() {
+							ui.Field(c, locales.FieldChapter(), func() {
 								ui.TextInput(c.Key("editor-chapter"), &a.Editor.Chapter).
-									Label("章").Placeholder(design.T("第 4 章 存储系统"))
+									Label(locales.FieldChapter()).Placeholder(locales.StudyExampleChapter())
 							})
 						})
 						ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-							ui.Field(c, "节", func() {
+							ui.Field(c, locales.FieldSection(), func() {
 								ui.TextInput(c.Key("editor-section"), &a.Editor.Section).
-									Label("节").Placeholder(design.T("第 8 节 虚拟存储器"))
+									Label(locales.FieldSection()).Placeholder(locales.StudyExampleSection())
 							})
 						})
 					})
-					design.Text(c, "章、节都可以留空，只写科目也能保存").
+					ui.Text(c, locales.StudyChapterSectionHint()).
 						FontSize(design.FontTiny).TextColor(p.OnSurfaceVariant)
 
-					ui.Field(c, "要点", func() {
-						ui.TextArea(c.Key("editor-points"), &a.Editor.Points).Label(design.T("要点")).
+					ui.Field(c, locales.FieldPoints(), func() {
+						ui.TextArea(c.Key("editor-points"), &a.Editor.Points).Label(locales.FieldPoints()).
 							Lines(5, 10).
 							ScrollbarAxes(false, false).
-							Placeholder("一行一条，例如：\n页式虚拟存储器的地址映射\n页表的结构与访问流程")
+							Placeholder(locales.StudyPointsInputHint())
 					})
-					design.Text(c, "每行一条，会自动去掉开头的「- 」").
+					ui.Text(c, locales.StudyPointsAutoHint()).
 						FontSize(design.FontTiny).TextColor(p.OnSurfaceVariant)
 
 					// 时长 + 备注
 					ui.Row(c).Gap(12).AlignItems(ui.Start).Children(func() {
 						ui.Column(c).Width(168).Children(func() {
-							ui.Field(c, "学习时长（分钟）", func() {
+							ui.Field(c, locales.StudyDurationLabel(), func() {
 								design.NumberField(c, "editor-minutes", &a.Editor.Minutes, 0, 600, 5, 56, nil)
 							})
 						})
 						ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-							ui.Field(c, "备注", func() {
-								ui.TextArea(c.Key("editor-note"), &a.Editor.Note).Label(design.T("备注")).
+							ui.Field(c, locales.FieldNote(), func() {
+								ui.TextArea(c.Key("editor-note"), &a.Editor.Note).Label(locales.FieldNote()).
 									Lines(1, 3).
 									ScrollbarAxes(false, false).
-									Placeholder("可选")
+									Placeholder(locales.CommonOptional())
 							})
 						})
 					})
@@ -134,7 +135,7 @@ func StudyEditor(c *ui.Context, a *app.App) {
 			design.Divider(c)
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				if editing {
-					design.DangerTextButton(c, "delete-entry", "删除这条", func() {
+					design.DangerTextButton(c, "delete-entry", locales.CommonDeleteThis(), func() {
 						date := a.Editor.Date.Format(model.DateLayout)
 						id := a.Editor.EntryID
 						a.Editor.Open = false
@@ -142,8 +143,8 @@ func StudyEditor(c *ui.Context, a *app.App) {
 					})
 				}
 				ui.Spacer(c)
-				design.TextButton(c, "cancel-editor", "取消", func() { a.Editor.Open = false })
-				design.FilledButton(c, "save-editor", "保存", nil, a.SaveEditor)
+				design.TextButton(c, "cancel-editor", locales.CommonCancel(), func() { a.Editor.Open = false })
+				design.FilledButton(c, "save-editor", locales.CommonSave(), nil, a.SaveEditor)
 			})
 		})
 

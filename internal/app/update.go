@@ -3,8 +3,9 @@ package app
 import (
 	"context"
 	"errors"
-	"flowlog-desktop/internal/lang"
 	"time"
+
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo"
 )
@@ -48,13 +49,13 @@ func (a *App) CheckUpdates(manual bool) {
 			case err != nil && manual:
 				a.Update.Err = UpdateErrText(err)
 			case up == nil && manual:
-				a.Toast(lang.T("已是最新版本"), lang.Format("当前版本 v%s", Version))
+				a.Toast(locales.UpdateLatest(), locales.UpdateCurrentVersion(Version))
 			case up != nil:
 				a.Update.Version = up.Version
 				a.Update.Notes = up.Notes
 				a.Update.available = up
 				if manual {
-					a.Toast("发现新版本", "v"+up.Version)
+					a.Toast(locales.UpdateNewVersion(), "v"+up.Version)
 				}
 			}
 		}
@@ -93,7 +94,7 @@ func (a *App) InstallUpdate() {
 			a.Update.Installing = false
 			if err != nil {
 				a.Update.Err = err.Error()
-				a.ToastError("更新失败", err.Error())
+				a.ToastError(locales.UpdateFailed(), err.Error())
 				return
 			}
 			// Relaunch 要在主线程上做。
@@ -108,9 +109,9 @@ func UpdateErrText(err error) string {
 	case err == nil:
 		return ""
 	case errors.Is(err, mygo.ErrUpdatesDisabled):
-		return "当前构建不支持自动更新"
+		return locales.UpdateNotSupportedBuild()
 	case errors.Is(err, context.DeadlineExceeded):
-		return "连接 Github 更新服务器超时，请检查网络环境，或需要使用梯子"
+		return locales.UpdateGithubTimeout()
 	}
-	return lang.Format("检查更新失败：%v", err)
+	return locales.UpdateCheckFailed(err.Error())
 }

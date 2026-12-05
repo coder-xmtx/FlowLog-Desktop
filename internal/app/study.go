@@ -1,13 +1,13 @@
 package app
 
 import (
-	"flowlog-desktop/internal/lang"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 )
 
 // 学记（原来的「日记」）的动作：筛选、编辑、删除与撤销。
@@ -48,11 +48,11 @@ func (a *App) FilterSummary() string {
 	q := strings.TrimSpace(a.Query)
 	switch {
 	case a.SubjectFilter != "" && q != "":
-		return lang.Format("%s ·「%s」· %d 天 · %d 条要点", a.SubjectFilter, q, len(a.Filtered), points)
+		return locales.StudySummaryWithNameSubject(a.SubjectFilter, q, len(a.Filtered), points)
 	case a.SubjectFilter != "":
-		return lang.Format("%s · %d 天 · %d 条要点", a.SubjectFilter, len(a.Filtered), points)
+		return locales.StudySummaryWithName(a.SubjectFilter, len(a.Filtered), points)
 	default:
-		return lang.Format("「%s」· %d 天 · %d 条要点", q, len(a.Filtered), points)
+		return locales.StudySummaryWith(q, len(a.Filtered), points)
 	}
 }
 
@@ -223,13 +223,13 @@ func (a *App) SaveEditor() {
 	a.Editor.Err = ""
 	subject := strings.TrimSpace(a.Editor.Subject)
 	if subject == "" {
-		a.Editor.Err = "请填写科目，例如「计算机组成原理」。"
+		a.Editor.Err = locales.StudySubjectRequired()
 		return
 	}
 	points := ParsePoints(a.Editor.Points)
 	note := strings.TrimSpace(a.Editor.Note)
 	if len(points) == 0 && note == "" {
-		a.Editor.Err = "至少填写一条要点，或写一段备注。"
+		a.Editor.Err = locales.StudyPointsOrNoteRequired()
 		return
 	}
 
@@ -239,7 +239,7 @@ func (a *App) SaveEditor() {
 		a.Upsert(model.Day{Date: date, Entries: []model.Entry{}})
 		di = a.DayIndex(date)
 		if di < 0 {
-			a.Editor.Err = "找不到 " + date + " 这一天，保存失败。"
+			a.Editor.Err = locales.StudyDayNotFound(date)
 			return
 		}
 	}
@@ -260,13 +260,13 @@ func (a *App) SaveEditor() {
 		a.Days[di].Entries = append(a.Days[di].Entries, entry)
 		a.Persist(date)
 		a.Editor.Open = false
-		a.Toast(lang.T("已记录"), lang.Format("%s · %d 条要点", subject, len(points)))
+		a.Toast(locales.ToastRecorded(), locales.StudyWithPoints(subject, len(points)))
 		return
 	}
 
 	j := a.Days[di].EntryByID(entry.ID)
 	if j < 0 {
-		a.Editor.Err = "这条记录已不存在，可能刚被删除。"
+		a.Editor.Err = locales.StudyEntryGone()
 		return
 	}
 	old := a.Days[di].Entries[j]
@@ -284,7 +284,7 @@ func (a *App) SaveEditor() {
 	a.Days[di].Entries[j] = entry
 	a.Persist(date)
 	a.Editor.Open = false
-	a.Toast(lang.T("已更新"), lang.Format("%s · %d 条要点", subject, len(entry.Points)))
+	a.Toast(locales.CommonUpdated(), locales.StudyWithPoints(subject, len(entry.Points)))
 }
 
 // ParsePoints 把多行文本拆成要点，顺手去掉 Markdown 的列表符号。
@@ -316,9 +316,9 @@ func (a *App) AskDeleteEntry(date, entryID string) {
 	e := day.Entries[i]
 	a.Confirm = ConfirmState{
 		Open:    true,
-		Title:   "删除这条记录？",
-		Message: lang.Format("%s · %d 条要点，删除后无法恢复。", e.Subject, len(e.Points)),
-		Yes:     "删除",
+		Title:   locales.StudyDeleteConfirm(),
+		Message: locales.StudyDeleteEntryMessage(e.Subject, len(e.Points)),
+		Yes:     locales.CommonDelete(),
 		YesFunc: func() { a.DeleteEntry(date, entryID) },
 	}
 }
@@ -328,9 +328,9 @@ func (a *App) AskDeleteDay(date string) {
 	day := a.Day(date)
 	a.Confirm = ConfirmState{
 		Open:    true,
-		Title:   lang.Format("删除 %s 的全部记录？", model.DisplayDate(date)),
-		Message: lang.Format("%d 条学习记录，删除后无法恢复。", len(day.Entries)),
-		Yes:     "删除",
+		Title:   locales.StudyDeleteSubjectConfirm(model.DisplayDate(date)),
+		Message: locales.StudyDeleteDayMessage(len(day.Entries)),
+		Yes:     locales.CommonDelete(),
 		YesFunc: func() { a.DeleteDay(date) },
 	}
 }
@@ -350,7 +350,7 @@ func (a *App) DeleteEntry(date, entryID string) {
 	a.Days[di].Entries = append(a.Days[di].Entries[:j], a.Days[di].Entries[j+1:]...)
 	a.Persist(date)
 
-	a.ToastUndo(lang.Format("已删除「%s」", removed.Subject), lang.T("撤销"), func() {
+	a.ToastUndo(locales.ToastDeleted(removed.Subject), locales.CommonUndo(), func() {
 		k := a.DayIndex(date)
 		if k < 0 {
 			a.Upsert(model.Day{Date: date, Entries: []model.Entry{}})
@@ -381,7 +381,7 @@ func (a *App) DeleteDay(date string) {
 	a.Days[di].Entries = []model.Entry{}
 	a.Persist(date)
 
-	a.ToastUndo(lang.Format("已清空 %s", model.DisplayDate(date)), lang.T("撤销"), func() {
+	a.ToastUndo(locales.ToastClearedSubject(model.DisplayDate(date)), locales.CommonUndo(), func() {
 		a.Upsert(backup)
 		a.Persist(date)
 	})

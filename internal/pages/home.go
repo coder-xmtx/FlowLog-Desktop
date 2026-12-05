@@ -10,62 +10,66 @@ import (
 
 	"flowlog-desktop/internal/app"
 	design "flowlog-desktop/internal/design"
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
 
 // quotes 是首页每天轮换的寄语，按「一年中的第几天」取，同一天固定。
-var quotes = []string{
-	"把今天弄懂的一点，写成一句话。",
-	"进度的意义在于持续，而不在于快慢。",
-	"看不懂的地方，通常只是还没有拆成足够小的问题。",
-	"复习不是重读，而是合上书，把记得的写下来。",
-	"一天里最有价值的十分钟，是开始的那十分钟。",
-	"检验理解的方式，是把它讲给别人听。",
-	"先把昨天的漏洞补上，再学新的。",
-	"慢一点没有关系，不要停。",
-	"真正学会的东西，会在很久以后仍然认得你。",
-	"把最难的一门，放在状态最好的时候。",
-	"写下「我卡在哪里」，问题就解决了一半。",
-	"今天的笔记，是明天的自己的说明书。",
-	"会做的题定义现在的水平，不会的题决定要去的地方。",
-	"输入让人安心，输出才让人进步。",
-	"把大目标切到今天能做完的那一块。",
-	"困惑是理解的开始。",
-	"记忆靠重复，理解靠连接。",
-	"今天做过的事，写下来才算真的发生过。",
-	"与其计划得完美，不如现在写第一行。",
-	"学习是复利：今天看不到变化，半年后看得见。",
+//
+// 存函数而不是字符串：初始化时求值会把当时的语言冻住，存函数则每帧都
+// 按当前语言取，切换语言后下一帧就换过来。
+var quotes = []func() string{
+	locales.QuoteTurnIntoOne,
+	locales.QuoteProgressPersistence,
+	locales.QuoteNotUnderstood,
+	locales.QuoteReviewNotReread,
+	locales.QuoteMostValuableTen,
+	locales.QuoteExplainToOther,
+	locales.QuotePatchYesterday,
+	locales.QuoteSlowOkay,
+	locales.QuoteTrulyLearn,
+	locales.QuoteHardestSubject,
+	locales.QuoteWhereStuck,
+	locales.QuoteTodayNotes,
+	locales.QuoteCanSolve,
+	locales.QuoteInputOutput,
+	locales.QuoteSliceGoal,
+	locales.QuoteConfusionStart,
+	locales.QuoteMemoryRepetition,
+	locales.QuoteTodayHappened,
+	locales.QuotePlanPerfect,
+	locales.QuoteLearningCompound,
 }
 
 // QuoteOf 返回某个日期的寄语。
 func QuoteOf(date string) string {
 	t := model.MustDate(date)
 	if t.IsZero() || len(quotes) == 0 {
-		return quotes[0]
+		return quotes[0]()
 	}
-	return quotes[model.DayNumber(t)%len(quotes)]
+	return quotes[model.DayNumber(t)%len(quotes)]()
 }
 
 // greetingByHour 按小时返回问候语。
 func greetingByHour(hour int) string {
 	switch {
 	case hour < 5:
-		return "夜深了"
+		return locales.GreetingLateNight()
 	case hour < 9:
-		return "早上好"
+		return locales.GreetingMorning()
 	case hour < 11:
-		return "上午好"
+		return locales.GreetingForenoon()
 	case hour < 13:
-		return "中午好"
+		return locales.GreetingNoon()
 	case hour < 18:
-		return "下午好"
+		return locales.GreetingAfternoon()
 	case hour < 23:
-		return "晚上好"
+		return locales.GreetingEvening()
 	}
-	return "夜深了"
+	return locales.GreetingLateNight()
 }
 
 // Home 是首页：问候、寄语大图、三张统计卡、今天的记录与待办提醒、最近 7 天。
@@ -76,9 +80,9 @@ func Home(c *ui.Context, a *app.App) {
 
 	ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 		ui.Column(c).Padding(32, 32, 10).Gap(2).Children(func() {
-			design.Text(c, greeting(a, c.Now().Hour())).FontSize(design.FontDisplay).
+			ui.Text(c, greeting(a, c.Now().Hour())).FontSize(design.FontDisplay).
 				FontWeight(600).LetterSpacing(-0.6).SingleLine().TextColor(p.OnSurface)
-			design.Text(c, model.DisplayDateFull(a.Today)+" · "+model.Weekday(date)).
+			ui.Text(c, model.DisplayDateFull(a.Today)+" · "+model.Weekday(date)).
 				FontSize(design.FontBody).TextColor(p.OnSurfaceVariant).SingleLine()
 		})
 
@@ -86,9 +90,9 @@ func Home(c *ui.Context, a *app.App) {
 			hero(c, a, QuoteOf(a.Today))
 
 			ui.Row(c).Gap(14).Children(func() {
-				statCard(c, design.IconSparkle, "连续记录", statValue(a.Streak(), "天"))
-				statCard(c, design.IconBook, "累计记录", statValue(a.DaysWritten(), "天"))
-				statCard(c, design.IconCheckCircle, "今日要点", statValue(today.PointCount(), "条"))
+				statCard(c, design.IconSparkle, locales.HomeStreak(), statValue(a.Streak(), "天"))
+				statCard(c, design.IconBook, locales.HomeTotalDays(), statValue(a.DaysWritten(), "天"))
+				statCard(c, design.IconCheckCircle, locales.HomePointsToday(), statValue(today.PointCount(), "条"))
 			})
 
 			ui.Row(c).Gap(16).AlignItems(ui.Stretch).Children(func() {
@@ -105,10 +109,11 @@ func Home(c *ui.Context, a *app.App) {
 
 // greeting 给问候语加上称呼。
 func greeting(a *app.App, hour int) string {
+	g := greetingByHour(hour)
 	if name := a.GreetingName(); name != "" {
-		return lang.T(greetingByHour(hour)) + lang.Separator() + name
+		return g + lang.Separator() + name
 	}
-	return lang.T(greetingByHour(hour))
+	return g
 }
 
 // hero 是首页顶部的大卡片：必应每日一图；图没到或取不到时用品牌渐变兜底。
@@ -123,7 +128,7 @@ func hero(c *ui.Context, a *app.App, quote string) {
 				Fit(ui.Cover).ZIndex(-3)
 			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).ZIndex(-2).
 				Gradient(ui.Transparent, ui.RGBA(4, 8, 30, 0.74), 178)
-			heroContent(c, quote, lang.Format("Bing 每日一图 · %s", a.BGCopyright), true)
+			heroContent(c, quote, locales.BgBingDailyImage(a.BGCopyright), true)
 		})
 		return
 	}
@@ -135,7 +140,7 @@ func hero(c *ui.Context, a *app.App, quote string) {
 	box.Children(func() {
 		credit := ""
 		if a.BGLoading {
-			credit = lang.T("正在加载今日图片…")
+			credit = locales.BgLoadingToday()
 		}
 		heroContent(c, quote, credit, false)
 	})
@@ -155,10 +160,10 @@ func heroContent(c *ui.Context, quote, credit string, onImage bool) {
 	ui.Column(c).Fill().Justify(ui.End).Padding(26, 28).Gap(10).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, design.IconSparkle).FontSize(design.FontSmall).TextColor(labelColor)
-			design.Text(c, "今日寄语").FontSize(design.FontCaption).FontWeight(600).
+			ui.Text(c, locales.HomeDailyQuote()).FontSize(design.FontCaption).FontWeight(600).
 				LetterSpacing(1.2).TextColor(labelColor)
 		})
-		design.Text(c, quote).FontSize(design.FontHero).FontWeight(600).
+		ui.Text(c, quote).FontSize(design.FontHero).FontWeight(600).
 			LineHeight(1.4).TextColor(quoteColor).MaxWidth(680)
 		if credit != "" {
 			ui.Text(c, credit).FontSize(design.FontTiny).TextColor(creditColor).
@@ -179,10 +184,10 @@ func statCard(c *ui.Context, icon *ui.SVG, label, value string) {
 					Children(func() {
 						ui.Icon(c, icon).FontSize(design.FontLead).TextColor(p.OnPrimaryContainer)
 					})
-				design.Text(c, label).FontSize(design.FontCaption).FontWeight(500).
+				ui.Text(c, label).FontSize(design.FontCaption).FontWeight(500).
 					TextColor(p.OnSurfaceVariant).SingleLine()
 			})
-			design.Text(c, value).FontSize(design.FontHero).FontWeight(600).
+			ui.Text(c, value).FontSize(design.FontHero).FontWeight(600).
 				TextColor(p.OnSurface).SingleLine().FontFeatures("lnum")
 		})
 }
@@ -192,11 +197,11 @@ func todayLearning(c *ui.Context, a *app.App, today model.Day) ui.Element {
 	p := design.PaletteOf(c)
 	const max = 3
 
-	return design.SectionCard(c, "今天学了什么", "", func() {
+	return design.SectionCard(c, locales.HomeWhatLearned(), "", func() {
 		if len(today.Entries) == 0 {
-			design.EmptyState(c, design.IconBook, "今天还没有记录",
-				"记录科目、章节，以及今天弄懂的要点",
-				"写今天的学记", func() { a.OpenEditor(a.Today, "") })
+			design.EmptyState(c, design.IconBook, locales.HomeNoEntriesYet(),
+				locales.StudyRecordHint(),
+				locales.StudyWriteToday(), func() { a.OpenEditor(a.Today, "") })
 			return
 		}
 
@@ -226,12 +231,12 @@ func todayLearning(c *ui.Context, a *app.App, today model.Day) ui.Element {
 		}
 
 		if extra := len(today.Entries) - max; extra > 0 {
-			design.Textf(c, "另有 %d 条记录", extra).FontSize(design.FontCaption).
+			ui.Text(c, locales.StudyMoreEntries(extra)).FontSize(design.FontCaption).
 				TextColor(p.OnSurfaceVariant)
 		}
 
 		ui.Row(c).Children(func() {
-			design.TextButton(c, "view-all-study", "在学记里查看全部", func() {
+			design.TextButton(c, "view-all-study", locales.StudyViewAll(), func() {
 				a.Router.Push("/study")
 			})
 		})
@@ -243,12 +248,12 @@ func dueCard(c *ui.Context, a *app.App) ui.Element {
 	p := design.PaletteOf(c)
 	due := model.DueSoon(a.Todos, a.Today)
 
-	return design.SectionCard(c, "待办提醒", "", func() {
+	return design.SectionCard(c, locales.TodoReminders(), "", func() {
 		if len(due) == 0 {
-			design.Text(c, "近两天没有到期的待办").FontSize(design.FontBody).
+			ui.Text(c, locales.TodoNoDueSoon()).FontSize(design.FontBody).
 				TextColor(p.OnSurfaceVariant)
 			ui.Row(c).Children(func() {
-				design.TonalButton(c, "goto-todo", "查看待办", nil, func() { a.Router.Push("/todo") })
+				design.TonalButton(c, "goto-todo", locales.HomeViewTodos(), nil, func() { a.Router.Push("/todo") })
 			})
 			return
 		}
@@ -261,14 +266,14 @@ func dueCard(c *ui.Context, a *app.App) ui.Element {
 		}
 
 		if extra := len(due) - 4; extra > 0 {
-			design.Textf(c, "另有 %d 条", extra).FontSize(design.FontCaption).TextColor(p.OnSurfaceVariant)
+			ui.Text(c, locales.TodoMore(extra)).FontSize(design.FontCaption).TextColor(p.OnSurfaceVariant)
 		}
 
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			design.Textf(c, "%d 条待处理", len(due)).FontSize(design.FontCaption).
+			ui.Text(c, locales.TodoPending(len(due))).FontSize(design.FontCaption).
 				TextColor(p.OnSurfaceVariant)
 			ui.Spacer(c)
-			design.TextButton(c, "all-todos", "全部待办", func() { a.Router.Push("/todo") })
+			design.TextButton(c, "all-todos", locales.TodoAll(), func() { a.Router.Push("/todo") })
 		})
 	})
 }
@@ -321,6 +326,8 @@ func cardSurface(c *ui.Context) ui.Color {
 func plural(n int, unit string) string { return strconv.Itoa(n) + " " + unit }
 
 // statValue 把「数字 + 量词」写成当前语言的写法：中文「3 天」，英文 "3 days"。
+//
+// 量词只有「天」和「条」（今日要点的条数）两种，英文的单复数在这里写死。
 func statValue(n int, unit string) string {
 	if lang.IsEnglish() {
 		switch unit {
@@ -331,9 +338,9 @@ func statValue(n int, unit string) string {
 			return strconv.Itoa(n) + " days"
 		case "条":
 			if n == 1 {
-				return "1 entry"
+				return "1 point"
 			}
-			return strconv.Itoa(n) + " entries"
+			return strconv.Itoa(n) + " points"
 		}
 	}
 	return plural(n, unit)

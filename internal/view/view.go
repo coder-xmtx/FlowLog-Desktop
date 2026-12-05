@@ -11,6 +11,7 @@ import (
 	design "flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/pages"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -31,22 +32,22 @@ func Root(c *ui.Context, a *app.App) {
 			a.Router.View(c, func(r *ui.Route) {
 				switch {
 				case r.Match("/"):
-					r.Title(design.T("流记 · 首页"))
+					r.Title(locales.AppNameHome())
 					pages.Home(c, a)
 				case r.Match("/study"):
-					r.Title(design.T("流记 · 学记"))
+					r.Title(locales.AppNameStudy())
 					pages.Study(c, a)
 				case r.Match("/notes"):
-					r.Title(design.T("流记 · 随笔"))
+					r.Title(locales.AppNameJournal())
 					pages.Notes(c, a)
 				case r.Match("/todo"):
-					r.Title(design.T("流记 · 待办"))
+					r.Title(locales.AppNameTodo())
 					pages.Todo(c, a)
 				case r.Match("/settings"):
-					r.Title(design.T("流记 · 设置"))
+					r.Title(locales.AppNameSettings())
 					pages.Settings(c, a)
 				default:
-					design.Text(c, "没有这个页面")
+					ui.Text(c, locales.NavNotFound())
 				}
 			})
 		})
@@ -91,9 +92,9 @@ func effectiveDark(c *ui.Context, a *app.App) bool {
 func flushToasts(c *ui.Context, a *app.App) {
 	for _, t := range a.TakeToasts() {
 		c.AddToast(ui.Toast{
-			ID:          design.T(t.Title), // 同一个标题的提示就地更新，而不是叠一摞
-			Title:       design.T(t.Title),
-			Description: design.T(t.Desc),
+			ID:          t.Title, // 同一个标题的提示就地更新，而不是叠一摞
+			Title:       t.Title,
+			Description: t.Desc,
 			Type:        t.Type,
 			Action:      t.Action,
 			OnAction:    t.OnAct,

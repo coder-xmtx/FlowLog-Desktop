@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 	"flowlog-desktop/internal/store"
 
 	"github.com/egoist/mygo"
@@ -318,7 +319,7 @@ func (a *App) Persist(date string) {
 		return
 	}
 	if err := a.Store.SaveDay(a.Days[i]); err != nil {
-		a.ToastError("保存失败", err.Error())
+		a.ToastError(locales.ErrorSaveFailed(), err.Error())
 		return
 	}
 	a.PruneEmpty()
@@ -338,7 +339,7 @@ func (a *App) PruneEmpty() {
 // SaveSettings 把设置写进数据库。
 func (a *App) SaveSettings() {
 	if err := a.Store.SaveSettings(a.Settings); err != nil {
-		a.ToastError("保存设置失败", err.Error())
+		a.ToastError(locales.ErrorSaveSettingsFailed(), err.Error())
 	}
 }
 

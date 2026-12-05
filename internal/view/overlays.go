@@ -1,10 +1,9 @@
 package view
 
 import (
-	"strings"
-
 	"flowlog-desktop/internal/app"
 	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -35,16 +34,16 @@ func OnboardingDialog(c *ui.Context, a *app.App) {
 	design.Dialog(c, &a.Onboarding.Open, func() {
 		ui.Column(c).Width(420).Gap(16).Children(func() {
 			ui.Column(c).Gap(6).Children(func() {
-				design.Text(c, "先认识一下").FontSize(design.FontHero).FontWeight(600).
+				ui.Text(c, locales.HomeLetGetAcquainted()).FontSize(design.FontHero).FontWeight(600).
 					TextColor(p.OnSurface)
-				design.Text(c, "留下一个称呼，首页会用它问候你，之后可以在设置里修改").
+				ui.Text(c, locales.HomeDisplayNameHint()).
 					FontSize(design.FontBody).TextColor(p.OnSurfaceVariant).LineHeight(1.6)
 			})
 
-			ui.Field(c, "称呼", func() {
+			ui.Field(c, locales.FieldDisplayName(), func() {
 				in := ui.TextInput(c.Key("onboarding-name"), &a.Onboarding.Name).
-					Label("称呼").AutoFocus().MaxLength(24).
-					Placeholder("例如：小明")
+					Label(locales.FieldDisplayName()).AutoFocus().MaxLength(24).
+					Placeholder(locales.HomeNameExample())
 				if a.Onboarding.Focus {
 					// 校验失败后把焦点送回输入框，用户可以直接接着打字。
 					in.Focus()
@@ -53,13 +52,13 @@ func OnboardingDialog(c *ui.Context, a *app.App) {
 			})
 
 			if a.Onboarding.Err != "" {
-				design.Text(c, a.Onboarding.Err).FontSize(design.FontSmall).TextColor(p.Error)
+				ui.Text(c, a.Onboarding.Err).FontSize(design.FontSmall).TextColor(p.Error)
 			}
 
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				design.TextButton(c, "onboarding-skip", "跳过", a.SkipOnboarding)
+				design.TextButton(c, "onboarding-skip", locales.CommonSkip(), a.SkipOnboarding)
 				ui.Spacer(c)
-				design.FilledButton(c, "onboarding-start", "开始使用", nil, a.FinishOnboarding)
+				design.FilledButton(c, "onboarding-start", locales.HomeGetStarted(), nil, a.FinishOnboarding)
 			})
 		})
 	})
@@ -67,12 +66,4 @@ func OnboardingDialog(c *ui.Context, a *app.App) {
 	if a.Onboarding.Open && c.Shortcut(0, ui.KeyEnter) {
 		a.FinishOnboarding()
 	}
-}
-
-// joinNames 把文件名列表拼成一行提示。
-func joinNames(names []string) string {
-	if len(names) > 3 {
-		return strings.Join(names[:3], "、") + " 等"
-	}
-	return strings.Join(names, "、")
 }

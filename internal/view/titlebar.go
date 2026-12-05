@@ -4,7 +4,8 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -33,14 +34,14 @@ func titleBar(c *ui.Context, a *app.App) ui.Element {
 			clock(c)
 		})
 
-		windowButton(c, "win-min", design.T("最小化"), design.IconMinus, false, a.MinimizeWindow)
+		windowButton(c, "win-min", locales.CommonMinimize(), design.IconMinus, false, a.MinimizeWindow)
 		icon := design.IconSquare
-		tip := "最大化"
+		tip := locales.CommonMaximize()
 		if a.Maximized() {
-			icon, tip = design.IconRestore, "还原"
+			icon, tip = design.IconRestore, locales.CommonUnmaximize()
 		}
-		windowButton(c, "win-max", design.T(tip), icon, false, a.ToggleMaximizeWindow)
-		windowButton(c, "win-close", design.T("关闭"), design.IconClose, true, a.CloseWindow)
+		windowButton(c, "win-max", tip, icon, false, a.ToggleMaximizeWindow)
+		windowButton(c, "win-close", locales.CommonClose(), design.IconClose, true, a.CloseWindow)
 	})
 	return bar
 }

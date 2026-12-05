@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"flowlog-desktop/internal/lang"
+	"flowlog-desktop/internal/shared/lang"
+	"flowlog-desktop/internal/shared/lang/locales"
 )
 
 // 日期与时间的显示：中文用「11 月 13 日」这种写法，英文用 "Nov 13"。
@@ -71,11 +72,11 @@ func RelativeDay(s string) string {
 	diff := int(today.Sub(time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.Local)).Hours() / 24)
 	switch diff {
 	case 0:
-		return lang.T("今天")
+		return locales.DateToday()
 	case 1:
-		return lang.T("昨天")
+		return locales.DateYesterday()
 	case 2:
-		return lang.T("前天")
+		return locales.DateDayBeforeYesterday()
 	}
 	return ""
 }

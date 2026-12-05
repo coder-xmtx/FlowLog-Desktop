@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -161,7 +163,7 @@ func getBingMeta(client *http.Client) (bingMeta, error) {
 		return meta, fmt.Errorf("解析必应接口: %w", err)
 	}
 	if meta.URL == "" {
-		return meta, fmt.Errorf("必应接口没有返回图片地址")
+		return meta, errors.New(locales.BgBingNoImage())
 	}
 	return meta, nil
 }

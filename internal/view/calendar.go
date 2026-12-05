@@ -6,8 +6,8 @@ import (
 
 	"flowlog-desktop/internal/app"
 	design "flowlog-desktop/internal/design"
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -22,20 +22,20 @@ func MonthCalendar(c *ui.Context, a *app.App) {
 
 	ui.Column(c).Padding(4, 6, 6).Gap(8).Children(func() {
 		ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
-			design.IconButton(c, "cal-prev", design.T("上个月"), design.IconLeft, func() {
+			design.IconButton(c, "cal-prev", locales.DatePrevMonth(), design.IconLeft, func() {
 				a.CalMonth = first.AddDate(0, -1, 0)
 			})
 
-			title := design.Text(c, model.MonthTitle(year, month)).
+			title := ui.Text(c, model.MonthTitle(year, month)).
 				FontSize(design.FontCaption).FontWeight(600).TextColor(p.OnSurface)
 			title.Grow(1).TextAlign(ui.Center).Cursor(ui.CursorPointer).
-				Tooltip(design.T("回到本月")).Label(design.T("回到本月"))
+				Tooltip(locales.DateBackToThisMonth()).Label(locales.DateBackToThisMonth())
 			if title.Clicked() {
 				now := time.Now()
 				a.CalMonth = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
 			}
 
-			design.IconButton(c, "cal-next", design.T("下个月"), design.IconRight, func() {
+			design.IconButton(c, "cal-next", locales.DateNextMonth(), design.IconRight, func() {
 				a.CalMonth = first.AddDate(0, 1, 0)
 			})
 		})
@@ -45,7 +45,7 @@ func MonthCalendar(c *ui.Context, a *app.App) {
 			for i := 0; i < 7; i++ {
 				w := model.WeekdayHead(time.Date(2024, 1, 1+i, 0, 0, 0, 0, time.Local))
 				ui.Box(c).Grow(1).AlignItems(ui.Center).Children(func() {
-					design.Text(c, w).FontSize(design.FontTiny).TextColor(p.OnSurfaceVariant)
+					ui.Text(c, w).FontSize(design.FontTiny).TextColor(p.OnSurfaceVariant)
 				})
 			}
 		})
@@ -89,7 +89,7 @@ func dayPill(c *ui.Context, a *app.App, year, month, day int) {
 
 	label := model.DayLabel(year, time.Month(month), day)
 	if has {
-		label += lang.T("，有记录")
+		label += locales.StudyHasEntries()
 	}
 
 	box := ui.Box(c.Key("cal-" + date)).Height(28).Radius(14).Center().

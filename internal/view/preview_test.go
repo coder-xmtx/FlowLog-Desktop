@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/store"
 
@@ -217,7 +216,7 @@ func TestPreview(t *testing.T) {
 
 	// 高窗口：整页设置
 	// 英文界面
-	lang.Set(lang.English)
+	useLocale(t, "en")
 	for _, p := range []struct{ path, name string }{
 		{"/", "en-home"},
 		{"/study", "en-study"},
@@ -228,7 +227,7 @@ func TestPreview(t *testing.T) {
 		a.Router.Replace(p.path)
 		render(t, dir, p.name, a, 1200, 1400)
 	}
-	lang.Set(lang.Chinese)
+	useLocale(t, "")
 
 	a.Router.Push("/settings")
 	render(t, dir, "settings-tall", a, 1100, 1500)

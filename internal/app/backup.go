@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 	"flowlog-desktop/internal/store"
 )
 
@@ -33,7 +33,7 @@ func (a *App) AutoBackup() {
 		return
 	}
 	if _, err := a.Store.AutoBackup(dir, a.Settings.BackupKeep, now); err != nil {
-		a.ToastError("自动备份失败", err.Error())
+		a.ToastError(locales.BackupAutoFailed(), err.Error())
 	}
 }
 
@@ -44,11 +44,11 @@ func (a *App) BackupNow() {
 	go func() {
 		path, err := a.Store.AutoBackup(a.BackupDir(), a.Settings.BackupKeep, time.Now())
 		if err != nil {
-			a.Post(func() { a.ToastError("备份失败", err.Error()) })
+			a.Post(func() { a.ToastError(locales.BackupFailed(), err.Error()) })
 			return
 		}
 		name := filepath.Base(path)
-		a.Post(func() { a.Toast("已备份", name) })
+		a.Post(func() { a.Toast(locales.CommonBackedUp(), name) })
 	}()
 }
 
@@ -59,9 +59,9 @@ func (a *App) BackupStatus() (line, dir string) {
 	dir = a.BackupDir()
 	info, ok := store.LatestBackup(dir)
 	if !ok {
-		return lang.T("还没有备份过"), dir
+		return locales.BackupNeverDone(), dir
 	}
-	return lang.Format("上次备份 %s · %s", info.ModTime.Format(model.ShortDateTimeLayout()), FormatSize(info.Size)), dir
+	return locales.BackupLastBackup(info.ModTime.Format(model.ShortDateTimeLayout()), FormatSize(info.Size)), dir
 }
 
 // FormatSize 把字节数写成人类可读的大小。

@@ -1,11 +1,13 @@
 package app
 
 import (
-	"flowlog-desktop/internal/lang"
-	"github.com/egoist/mygo"
 	"strings"
 
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang"
+	"flowlog-desktop/internal/shared/lang/locales"
+
+	"github.com/egoist/mygo"
 )
 
 // 设置相关的动作：称呼引导、外观切换、问候语。
@@ -16,7 +18,7 @@ import (
 func (a *App) FinishOnboarding() {
 	name := strings.TrimSpace(a.Onboarding.Name)
 	if name == "" {
-		a.Onboarding.Err = "写一个称呼，或者点「跳过」。"
+		a.Onboarding.Err = locales.HomeEnterNamePlaceholder()
 		a.Onboarding.Focus = true
 		return
 	}
@@ -24,7 +26,7 @@ func (a *App) FinishOnboarding() {
 	a.Settings.Onboarded = true
 	a.SaveSettings()
 	a.Onboarding.Open = false
-	a.Toast(lang.T("欢迎使用流记"), lang.Format("你好，%s", name))
+	a.Toast(locales.HomeWelcome(), locales.GreetingWithName(name))
 }
 
 // SkipOnboarding 跳过引导：不写称呼，但记住已经问过了。
@@ -74,8 +76,8 @@ func (a *App) SetTheme(theme string) {
 	a.SaveSettings()
 }
 
-// SetLanguage 切换界面语言：写进设置、立即换掉当前语言，
-// 并让 MyGo 的内置控件（日历、日期框等）跟着换。
+// SetLanguage 切换界面语言：写进设置并立即换掉当前语言，
+// 页面与 MyGo 的内置控件（日历、日期框等）都跟着换。
 func (a *App) SetLanguage(tag string) {
 	tag = lang.Normalize(tag)
 	if tag == a.Settings.Language {
@@ -83,7 +85,6 @@ func (a *App) SetLanguage(tag string) {
 	}
 	a.Settings.Language = tag
 	a.SaveSettings()
-	lang.Set(tag)
 	mygo.App.SetLocale(tag)
 	a.Router.Replace(a.Router.Path())
 }
@@ -92,6 +93,5 @@ func (a *App) SetLanguage(tag string) {
 func (a *App) ApplyLanguage() {
 	tag := lang.Normalize(a.Settings.Language)
 	a.Settings.Language = tag
-	lang.Set(tag)
 	mygo.App.SetLocale(tag)
 }

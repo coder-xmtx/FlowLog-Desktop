@@ -5,14 +5,11 @@ import (
 
 	"flowlog-desktop/internal/app"
 	design "flowlog-desktop/internal/design"
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo/ui"
 )
-
-// allSubjects 是科目筛选里「不限科目」那一项的文字。
-const allSubjects = "全部科目"
 
 // Study 是学记页：按日期倒序的记录卡片，右上角写新的一条。
 //
@@ -22,27 +19,27 @@ func Study(c *ui.Context, a *app.App) {
 	p := design.PaletteOf(c)
 	a.FilterDays()
 
-	subtitle := design.Tf("共 %d 天 · %d 条要点", a.DaysWritten(), a.TotalPoints())
+	subtitle := locales.StudyTotalSummary(a.DaysWritten(), a.TotalPoints())
 	if a.HasFilter() {
 		subtitle = a.FilterSummary()
 	}
 
 	ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-		design.PageHeader(c, "学记", subtitle, func() {
+		design.PageHeader(c, locales.StudyTitle(), subtitle, func() {
 			subjectSelect(c, a)
 			searchField(c, a)
-			design.FilledButton(c, "study-add", "写学记", design.IconPlus, func() {
+			design.FilledButton(c, "study-add", locales.StudyWrite(), design.IconPlus, func() {
 				a.OpenEditor(a.Today, "")
 			})
 		})
 
 		if len(a.Filtered) == 0 {
 			if a.HasFilter() {
-				design.EmptyState(c, design.IconSearch, "没有匹配的记录",
-					"换个关键词，或者切换到别的科目试试", "清空筛选", a.ClearFilters)
+				design.EmptyState(c, design.IconSearch, locales.StudyNoMatching(),
+					locales.StudyTryDifferentKeyword(), locales.StudyClearFilters(), a.ClearFilters)
 			} else {
-				design.EmptyState(c, design.IconBook, "还没有记录",
-					"写下科目、章节，以及今天弄懂的要点", "写今天的学记", func() {
+				design.EmptyState(c, design.IconBook, locales.StudyNoEntries(),
+					locales.StudyRecordHint(), locales.StudyWriteToday(), func() {
 						a.OpenEditor(a.Today, "")
 					})
 			}
@@ -85,7 +82,7 @@ func subjectSelect(c *ui.Context, a *app.App) {
 		return
 	}
 	options := make([]string, 0, len(subjects)+1)
-	options = append(options, design.T(allSubjects))
+	options = append(options, locales.StudySubjectAll())
 	for _, s := range subjects {
 		options = append(options, s.Name)
 	}
@@ -94,12 +91,12 @@ func subjectSelect(c *ui.Context, a *app.App) {
 	// 用户选中后由 OnChange 写回，避免直接绑派生值。
 	choice := a.SubjectFilter
 	if choice == "" {
-		choice = design.T(allSubjects)
+		choice = locales.StudySubjectAll()
 	}
 	ui.Select(c.Key("study-subject"), &choice, options).
-		Label(design.T("按科目筛选")).Width(168).Height(design.ControlHeight).Tooltip(design.T("只看某个科目")).
+		Label(locales.StudyFilterBySubject()).Width(168).Height(design.ControlHeight).Tooltip(locales.StudyOnlyOneSubject()).
 		OnChange(func() {
-			if choice == design.T(allSubjects) {
+			if choice == locales.StudySubjectAll() {
 				a.SubjectFilter = ""
 				return
 			}
@@ -110,7 +107,7 @@ func subjectSelect(c *ui.Context, a *app.App) {
 // searchField 是页头右侧的搜索框，⌘F 把焦点送进来。
 func searchField(c *ui.Context, a *app.App) {
 	f := ui.SearchField(c.Key("study-search"), &a.Query).
-		Placeholder("搜索科目、章节或要点").Label(design.T("搜索学记")).Width(210).
+		Placeholder(locales.StudySubjectSearchHint()).Label(locales.StudySearch()).Width(210).
 		Height(design.ControlHeight)
 	if a.FocusSearch {
 		f.Focus()
@@ -153,22 +150,22 @@ func dayCard(c *ui.Context, a *app.App, di int) {
 				design.Chip(c, rel, design.TonePrimary)
 			}
 			if points > 0 {
-				text := lang.Format("%d 条要点", points)
+				text := locales.StudyPointsCount(points)
 				if done := day.DonePoints(); done > 0 {
-					text += lang.Format(" · 已复习 %d", done)
+					text += locales.StudyReviewCount(done)
 				}
 				ui.Text(c, text).FontSize(design.FontCaption).TextColor(p.OnSurfaceVariant)
 			}
 			ui.Spacer(c)
 			// 删除整天：平时半透明，鼠标移到卡片上才完全显示。
-			del := design.IconButton(c, "del-"+date, "删除这一天的记录", design.IconTrash, func() {
+			del := design.IconButton(c, "del-"+date, locales.StudyDeleteDayEntries(), design.IconTrash, func() {
 				a.AskDeleteDay(date)
 			})
 			del.Opacity(card.Animate("del", boolFloat(hovered), design.MotionState.Duration))
 		})
 
 		if len(day.Entries) == 0 {
-			design.Text(c, "这一天还没有记录").FontSize(design.FontBody).
+			ui.Text(c, locales.StudyNoEntriesForDay()).FontSize(design.FontBody).
 				TextColor(p.OnSurfaceVariant).Padding(2, 0)
 			return
 		}
@@ -220,7 +217,7 @@ func entryBlock(c *ui.Context, a *app.App, di, ei int) {
 			}
 
 			// 编辑按钮平时半透明，鼠标移到这一条上才变亮。
-			edit := design.IconButton(c, "edit-entry-"+id, "编辑这条记录", design.IconPen, func() {
+			edit := design.IconButton(c, "edit-entry-"+id, locales.StudyEditEntry(), design.IconPen, func() {
 				a.OpenEditor(date, id)
 			})
 			edit.Opacity(entry.Animate("edit", 0.45+0.55*boolFloat(hovered), design.MotionState.Duration))
@@ -257,7 +254,7 @@ func pointRow(c *ui.Context, a *app.App, di, ei, pi int) {
 	ui.Row(c).Gap(10).AlignItems(ui.Start).Children(func() {
 		cb := design.Checkbox(c, "pt-"+pt.ID, &pt.Done, pt.Text).
 			Margin(design.CheckboxOffset(), 0, 0, 0)
-		cb.Tooltip(design.T("标记为已复习"))
+		cb.Tooltip(locales.StudyMarkReviewed())
 		cb.OnChange(func() { a.Persist(date) })
 
 		color := p.OnSurface
