@@ -1,13 +1,19 @@
 {
   "name": "FlowLog",
   "identifier": "com.mixsu.flowlog",
+  "copyright": "© 2026 Mixsu FlowLog",
   "version": "0.6.1",
+  "license": "MIT",
   "out": "build",
   "updates": {
     "publicKey": "yYvCqRn9LVIGFZfFPgwonPGR75PyEncvXXvowE5mFeI=",
     "github": "coder-xmtx/FlowLog-Desktop",
     "tagPrefix": "v",
-    "deltas": 3,
+    "deltas": 2,
     "changelog": "CHANGELOG.md"
+  },
+  "i18n": {
+    "dir": "internal/shared/lang/locales",
+    "source": "zh-Hans"
   }
 }
