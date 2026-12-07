@@ -8,116 +8,122 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/pages"
 	"flowlog-desktop/internal/shared/lang/locales"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// Root 是窗口的内容函数：每帧被调用一次（或多次），把状态画成界面。
+// Root 是窗口的内容函数：窗口打开时运行一次，之后由信号驱动。
 //
-// 参数 a 是应用状态；main 里用 ui.View(func(c *ui.Context) { view.Root(c, a) }) 注册。
-func Root(c *ui.Context, a *app.App) {
-	a.RollOver()
-	applyTheme(c, a)
-	flushToasts(c, a)
-	shortcuts(c, a)
+// main 里用 ui.View(view.Root) 注册。
+func Root(a *app.App) {
+	c := ui.Current()
 
-	root := ui.Column(c).Fill().Padding(titleBarHeight, 0, 0, 0)
+	// 深色与否跟着设置走；「跟随系统」时读窗口偏好。
+	// c 是在视图里取的，绑定里再用它读主题是安全的。
+	darkNow := func() bool {
+		switch a.Settings.Get().Theme {
+		case model.ThemeLight:
+			return false
+		case model.ThemeDark:
+			return true
+		}
+		return c.Theme().Dark
+	}
+	c.SetTheme(design.Theme(design.For(themeDark(a)), c.Preferences()))
+	ui.Watch(darkNow, func(dark bool, _ bool) {
+		a.Dark.Set(dark)
+		c.SetTheme(design.Theme(design.For(dark), c.Preferences()))
+	})
+
+	flushToasts(a)
+	shortcuts(a)
+
+	// 标题栏是自绘的：内容整体让出顶部的高度，标题栏再盖在上面。
+	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(titleBarHeight, 0, 0, 0))
 	root.Children(func() {
-		ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
-			Sidebar(c, a)
-			a.Router.View(c, func(r *ui.Route) {
+		ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
+			Sidebar(a)
+			a.Router.View(func(r *ui.Route) {
 				switch {
 				case r.Match("/"):
 					r.Title(locales.AppNameHome())
-					pages.Home(c, a)
+					pages.Home(a)
 				case r.Match("/study"):
 					r.Title(locales.AppNameStudy())
-					pages.Study(c, a)
+					pages.Study(a)
 				case r.Match("/notes"):
 					r.Title(locales.AppNameJournal())
-					pages.Notes(c, a)
+					pages.Notes(a)
 				case r.Match("/todo"):
 					r.Title(locales.AppNameTodo())
-					pages.Todo(c, a)
+					pages.Todo(a)
 				case r.Match("/settings"):
 					r.Title(locales.AppNameSettings())
-					pages.Settings(c, a)
+					pages.Settings(a)
 				default:
-					ui.Text(c, locales.NavNotFound())
+					ui.Text(locales.NavNotFound())
 				}
 			})
 		})
 	})
 
 	// 弹层写在路由外面：切换页面时它们不会跟着消失。
-	pages.StudyEditor(c, a)
-	pages.NoteEditor(c, a)
-	ConfirmDialog(c, a)
-	OnboardingDialog(c, a)
+	pages.StudyEditor(a)
+	pages.NoteEditor(a)
+	ConfirmDialog(a)
+	OnboardingDialog(a)
 
 	// 标题栏画在弹层之上：否则写学记 / 随笔时遮罩会挡住拖动与窗口按钮。
-	w, _ := c.Size()
-	ui.Overlay(c, func() {
-		titleBar(c, a).Absolute().Left(0).Top(0).Width(w)
+	ui.Overlay(func() {
+		titleBar(a).Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0))
 	})
 }
 
-// applyTheme 把窗口主题换成流记的浅色或深色。
-//
-// MyGo 每帧都会用「跟随系统外观 + 桌面偏好」的默认主题重建上下文，
-// 所以这里每帧从干净的主题出发，再套上 design 的颜色板。
-func applyTheme(c *ui.Context, a *app.App) {
-	dark := effectiveDark(c, a)
-	a.LastDark = dark
-	c.SetTheme(design.Theme(design.For(dark), c.Preferences()))
-}
-
-// effectiveDark 报告当前应该用深色还是浅色：
-// 深色 / 浅色是固定值，「跟随系统」读系统外观。
-func effectiveDark(c *ui.Context, a *app.App) bool {
-	switch a.Settings.Theme {
+// themeDark 报告视图创建时该用深色还是浅色。
+func themeDark(a *app.App) bool {
+	switch a.Settings.Peek().Theme {
 	case model.ThemeLight:
 		return false
 	case model.ThemeDark:
 		return true
 	}
-	return c.Theme().Dark
+	return ui.Current().Theme().Dark
 }
 
-// flushToasts 在帧的开头把攒下的提示交给窗口。
-func flushToasts(c *ui.Context, a *app.App) {
-	for _, t := range a.TakeToasts() {
-		c.AddToast(ui.Toast{
-			ID:          t.Title, // 同一个标题的提示就地更新，而不是叠一摞
-			Title:       t.Title,
-			Description: t.Desc,
-			Type:        t.Type,
-			Action:      t.Action,
-			OnAction:    t.OnAct,
-			Timeout:     4 * time.Second,
-		})
+// flushToasts 把攒下的提示交给窗口：先展示调用之前攒的，之后跟着 ToastSeq 走。
+func flushToasts(a *app.App) {
+	c := ui.Current()
+	drain := func() {
+		for _, t := range a.TakeToasts() {
+			c.AddToast(ui.Toast{
+				ID:          t.Title, // 同一个标题的提示就地更新，而不是叠一摞
+				Title:       t.Title,
+				Description: t.Desc,
+				Type:        t.Type,
+				Action:      t.Action,
+				OnAction:    t.OnAct,
+				Timeout:     4 * time.Second,
+			})
+		}
 	}
+	drain()
+	ui.Watch(func() int { return a.ToastSeq.Get() }, func(_, _ int) { drain() })
 }
 
-// shortcuts 处理窗口级快捷键。弹窗开着时 c.Shortcut 自动失效。
-func shortcuts(c *ui.Context, a *app.App) {
-	switch {
-	case c.Shortcut(ui.Cmd, ui.KeyN):
-		a.OpenEditor(a.Today, "")
-	case c.Shortcut(ui.Cmd, ui.Key1):
-		a.Router.Push("/")
-	case c.Shortcut(ui.Cmd, ui.Key2):
+// shortcuts 处理窗口级快捷键。
+func shortcuts(a *app.App) {
+	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.OpenEditor(a.Today.Peek(), "") })
+	ui.Shortcut(ui.Cmd, ui.Key1, func() { a.Router.Push("/") })
+	ui.Shortcut(ui.Cmd, ui.Key2, func() { a.Router.Push("/study") })
+	ui.Shortcut(ui.Cmd, ui.Key3, func() { a.Router.Push("/todo") })
+	ui.Shortcut(ui.Cmd, ui.Key4, func() { a.Router.Push("/settings") })
+	ui.Shortcut(ui.Cmd, ui.KeyF, func() {
 		a.Router.Push("/study")
-	case c.Shortcut(ui.Cmd, ui.Key3):
-		a.Router.Push("/todo")
-	case c.Shortcut(ui.Cmd, ui.Key4):
-		a.Router.Push("/settings")
-	case c.Shortcut(ui.Cmd, ui.KeyF):
-		a.Router.Push("/study")
-		a.FocusSearch = true
-	}
+		a.FocusSearch.Set(true)
+	})
 }

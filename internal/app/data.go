@@ -9,7 +9,6 @@ import (
 	"flowlog-desktop/internal/store"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 // 数据的导入导出与恢复：都在后台跑，结果通过 Post 回到主线程。
@@ -21,7 +20,7 @@ func (a *App) Reload() {
 		a.ToastError(locales.StudyReadFailed(), err.Error())
 		return
 	}
-	a.Days = days
+	a.Days.Set(days)
 	a.EnsureToday()
 
 	todos, err := a.Store.Todos()
@@ -29,26 +28,19 @@ func (a *App) Reload() {
 		a.ToastError(locales.TodoReadFailed(), err.Error())
 		return
 	}
-	a.Todos = todos
+	a.Todos.Set(todos)
 
 	notes, err := a.Store.Notes()
 	if err != nil {
 		a.ToastError(locales.JournalReadFailed(), err.Error())
 		return
 	}
-	a.Notes = notes
+	a.Notes.Set(notes)
 
 	// 设置也可能被备份覆盖（外观、称呼、自动备份）。
 	if st, err := a.Store.Settings(); err == nil {
-		a.Settings = st
+		a.Settings.Set(st)
 	}
-
-	// 列表状态复位：数据换了一批，旧的滚动位置与选中项已无意义。
-	a.StudyList = ui.ListState{}
-	a.TodoList = ui.ListState{}
-	a.NoteList = ui.ListState{}
-	a.Filtered = nil
-	a.Visible = nil
 }
 
 // ExportBackup 选择位置并导出一份 JSON 备份。
@@ -101,13 +93,11 @@ func (a *App) ChooseBackup() {
 			return
 		}
 		a.Post(func() {
-			a.Confirm = ConfirmState{
-				Open:    true,
-				Title:   locales.BackupRestoreConfirm(),
-				Message: locales.BackupContains(len(b.Days), len(b.Todos)),
-				Yes:     locales.CommonRestore(),
-				YesFunc: func() { go a.restoreBackup(b) },
-			}
+			a.Confirm.Title.Set(locales.BackupRestoreConfirm())
+			a.Confirm.Message.Set(locales.BackupContains(len(b.Days), len(b.Todos)))
+			a.Confirm.Yes.Set(locales.CommonRestore())
+			a.Confirm.YesFunc = func() { go a.restoreBackup(b) }
+			a.Confirm.Open.Set(true)
 		})
 	}()
 }

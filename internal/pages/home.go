@@ -1,7 +1,7 @@
 // Package pages 是流记的四个页面：首页、学记、待办、设置。
 //
-// 每个页面都是「状态 → 元素树」的函数：参数 c 是当前帧的上下文，
-// a 是应用状态。页面只读状态、调动作，不直接碰数据库。
+// 每个页面都是「状态 → 元素树」的函数：窗口打开时运行一次，之后由信号
+// 驱动。页面只读状态、调动作，不直接碰数据库。
 package pages
 
 import (
@@ -9,17 +9,18 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // quotes 是首页每天轮换的寄语，按「一年中的第几天」取，同一天固定。
 //
-// 存函数而不是字符串：初始化时求值会把当时的语言冻住，存函数则每帧都
+// 存函数而不是字符串：初始化时求值会把当时的语言冻住，存函数则每次都
 // 按当前语言取，切换语言后下一帧就换过来。
 var quotes = []func() string{
 	locales.QuoteTurnIntoOne,
@@ -72,35 +73,39 @@ func greetingByHour(hour int) string {
 	return locales.GreetingLateNight()
 }
 
-// Home 是首页：问候、寄语大图、三张统计卡、今天的记录与待办提醒、最近 7 天。
-func Home(c *ui.Context, a *app.App) {
-	p := design.PaletteOf(c)
-	date := model.MustDate(a.Today)
-	today := a.Day(a.Today)
+// Home 是首页：问候、寄语大图、三张统计卡、今天的记录与待办提醒。
+func Home(a *app.App) {
+	p := design.PaletteOf()
 
-	ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-		ui.Column(c).Padding(32, 32, 10).Gap(2).Children(func() {
-			ui.Text(c, greeting(a, c.Now().Hour())).FontSize(design.FontDisplay).
-				FontWeight(600).LetterSpacing(-0.6).SingleLine().TextColor(p.OnSurface)
-			ui.Text(c, model.DisplayDateFull(a.Today)+" · "+model.Weekday(date)).
-				FontSize(design.FontBody).TextColor(p.OnSurfaceVariant).SingleLine()
+	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+		ui.Column().Style(s.Padding(32, 32, 10), s.Gap(2)).Children(func() {
+			ui.Text(func() string { return greeting(a) }).Style(
+				s.FontSize(design.FontDisplay), s.FontWeight(600), s.LetterSpacing(-0.6),
+				s.SingleLine(true), s.TextColor(p.OnSurface),
+			)
+			ui.Text(func() string {
+				today := a.Today.Get()
+				return model.DisplayDateFull(today) + " · " + model.Weekday(model.MustDate(today))
+			}).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 		})
 
-		ui.Scroll(c).Scrollbars(false).Grow(1).Padding(6, 32, 28).Gap(18).Children(func() {
-			hero(c, a, QuoteOf(a.Today))
+		ui.ScrollView().Scrollbars(false).Style(s.Grow(1), s.Padding(6, 32, 28), s.Gap(18)).Children(func() {
+			hero(a)
 
-			ui.Row(c).Gap(14).Children(func() {
-				statCard(c, design.IconSparkle, locales.HomeStreak(), statValue(a.Streak(), "天"))
-				statCard(c, design.IconBook, locales.HomeTotalDays(), statValue(a.DaysWritten(), "天"))
-				statCard(c, design.IconCheckCircle, locales.HomePointsToday(), statValue(today.PointCount(), "条"))
+			ui.Row().Style(s.Gap(14)).Children(func() {
+				statCard(design.IconSparkle, locales.HomeStreak(), func() string { return statValue(a.Streak(), "天") })
+				statCard(design.IconBook, locales.HomeTotalDays(), func() string { return statValue(a.DaysWritten(), "天") })
+				statCard(design.IconCheckCircle, locales.HomePointsToday(), func() string {
+					return statValue(a.DayShown(a.Today.Get()).PointCount(), "条")
+				})
 			})
 
-			ui.Row(c).Gap(16).AlignItems(ui.Stretch).Children(func() {
-				ui.Column(c).Grow(1.25).MinWidth(0).Children(func() {
-					todayLearning(c, a, today).FillHeight()
+			ui.Row().Style(s.Gap(16), s.Align(s.Stretch)).Children(func() {
+				ui.Column().Style(s.Grow(1.25), s.MinWidth(0)).Children(func() {
+					todayLearning(a)
 				})
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					dueCard(c, a).FillHeight()
+				ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					dueCard(a)
 				})
 			})
 		})
@@ -108,8 +113,8 @@ func Home(c *ui.Context, a *app.App) {
 }
 
 // greeting 给问候语加上称呼。
-func greeting(a *app.App, hour int) string {
-	g := greetingByHour(hour)
+func greeting(a *app.App) string {
+	g := greetingByHour(a.Now.Get().Hour())
 	if name := a.GreetingName(); name != "" {
 		return g + lang.Separator() + name
 	}
@@ -117,126 +122,142 @@ func greeting(a *app.App, hour int) string {
 }
 
 // hero 是首页顶部的大卡片：必应每日一图；图没到或取不到时用品牌渐变兜底。
-func hero(c *ui.Context, a *app.App, quote string) {
-	p := design.PaletteOf(c)
-	box := ui.Box(c).Height(228).Radius(design.RadiusLG).Clip()
+func hero(a *app.App) {
+	p := design.PaletteOf()
+	box := ui.Box().Style(s.Height(228), s.Radius(design.RadiusLG), s.Overflow(s.Clip))
 
-	if a.BG != nil {
-		box.Children(func() {
-			// 绝对定位 + 负 ZIndex：照片与压暗层垫在正文下面。
-			ui.Image(c, a.BG).Absolute().Top(0).Left(0).Right(0).Bottom(0).
-				Fit(ui.Cover).ZIndex(-3)
-			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).ZIndex(-2).
-				Gradient(ui.Transparent, ui.RGBA(4, 8, 30, 0.74), 178)
-			heroContent(c, quote, locales.BgBingDailyImage(a.BGCopyright), true)
-		})
-		return
-	}
-
-	// 没有图片：低饱和的品牌色渐变，比一整块强调色安静得多。
-	box.Background(p.SurfaceContainerHigh).
-		Background(ui.Transparent).
-		Gradient(p.PrimaryContainer, p.SurfaceContainerHigh, 155)
 	box.Children(func() {
-		credit := ""
-		if a.BGLoading {
-			credit = locales.BgLoadingToday()
-		}
-		heroContent(c, quote, credit, false)
+		ui.Show(func() bool { return a.BG.Get() != nil }, func() {
+			// 绝对定位 + 负 ZIndex：照片与压暗层垫在正文下面。
+			ui.Image(func() ui.ImageSource { return a.BG.Get() }).Style(
+				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0), s.ZIndex(-3),
+			)
+			ui.Box().Style(
+				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0), s.ZIndex(-2),
+				ui.GradientFill(ui.LinearGradient{From: s.Transparent, To: s.RGBA(4, 8, 30, 0.74), Angle: 178}),
+			)
+			heroContent(a, true)
+		}, func() {
+			// 没有图片：低饱和的品牌色渐变，比一整块强调色安静得多。
+			ui.Box().Style(
+				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0), s.ZIndex(-2),
+				ui.GradientFill(ui.LinearGradient{From: p.PrimaryContainer, To: p.SurfaceContainerHigh, Angle: 155}),
+			)
+			heroContent(a, false)
+		})
 	})
 }
 
 // heroContent 是卡片上的文字：标签、寄语、图片署名。
 //
 // 参数 onImage 为真时用白色文字（压在照片上），否则用主题文字色。
-func heroContent(c *ui.Context, quote, credit string, onImage bool) {
-	p := design.PaletteOf(c)
+func heroContent(a *app.App, onImage bool) {
+	p := design.PaletteOf()
 	labelColor, quoteColor, creditColor := p.OnSurfaceVariant, p.OnSurface, p.OnSurfaceVariant
 	if onImage {
-		labelColor = ui.RGBA(255, 255, 255, 0.82)
-		quoteColor = ui.RGBA(255, 255, 255, 0.98)
-		creditColor = ui.RGBA(255, 255, 255, 0.70)
+		labelColor = s.RGBA(255, 255, 255, 0.82)
+		quoteColor = s.RGBA(255, 255, 255, 0.98)
+		creditColor = s.RGBA(255, 255, 255, 0.70)
 	}
-	ui.Column(c).Fill().Justify(ui.End).Padding(26, 28).Gap(10).Children(func() {
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, design.IconSparkle).FontSize(design.FontSmall).TextColor(labelColor)
-			ui.Text(c, locales.HomeDailyQuote()).FontSize(design.FontCaption).FontWeight(600).
-				LetterSpacing(1.2).TextColor(labelColor)
+	ui.Column().Style(
+		s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.End), s.Padding(26, 28), s.Gap(10),
+	).Children(func() {
+		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Icon(design.IconSparkle).Style(s.FontSize(design.FontSmall), s.TextColor(labelColor))
+			ui.Text(locales.HomeDailyQuote()).Style(
+				s.FontSize(design.FontCaption), s.FontWeight(600), s.LetterSpacing(1.2), s.TextColor(labelColor),
+			)
 		})
-		ui.Text(c, quote).FontSize(design.FontHero).FontWeight(600).
-			LineHeight(1.4).TextColor(quoteColor).MaxWidth(680)
-		if credit != "" {
-			ui.Text(c, credit).FontSize(design.FontTiny).TextColor(creditColor).
-				SingleLine().MaxWidth(680).Tooltip(credit)
-		}
+		ui.Text(func() string { return QuoteOf(a.Today.Get()) }).Style(
+			s.FontSize(design.FontHero), s.FontWeight(600), s.LineHeight(1.4),
+			s.TextColor(quoteColor), s.MaxWidth(680),
+		)
+		ui.Show(func() bool { return a.BGCopyright.Get() != "" }, func() {
+			ui.Text(func() string { return locales.BgBingDailyImage(a.BGCopyright.Get()) }).Style(
+				s.FontSize(design.FontTiny), s.TextColor(creditColor), s.SingleLine(true), s.MaxWidth(680),
+			)
+		}, func() {
+			ui.Show(func() bool { return a.BGLoading.Get() }, func() {
+				ui.Text(locales.BgLoadingToday()).Style(
+					s.FontSize(design.FontTiny), s.TextColor(creditColor), s.SingleLine(true), s.MaxWidth(680),
+				)
+			})
+		})
 	})
 }
 
 // statCard 是一张统计卡：圆角图标 + 标签 + 数字。
-func statCard(c *ui.Context, icon *ui.SVG, label, value string) {
-	p := design.PaletteOf(c)
-	ui.Column(c).Grow(1).Padding(18).Gap(12).Radius(design.RadiusMD).
-		Background(cardSurface(c)).
-		Shadow(0, 1, 2, 0, ui.RGBA(23, 32, 74, 0.04)).
-		Children(func() {
-			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Size(34, 34).Radius(17).Background(p.PrimaryContainer).Center().
-					Children(func() {
-						ui.Icon(c, icon).FontSize(design.FontLead).TextColor(p.OnPrimaryContainer)
-					})
-				ui.Text(c, label).FontSize(design.FontCaption).FontWeight(500).
-					TextColor(p.OnSurfaceVariant).SingleLine()
+func statCard(icon *ui.SVG, label string, value func() string) {
+	p := design.PaletteOf()
+	ui.Column().Style(
+		s.Grow(1), s.Padding(18), s.Gap(12), s.Radius(design.RadiusMD),
+		s.Background(cardSurface()),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(23, 32, 74, 0.04)}),
+	).Children(func() {
+		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Box().Style(
+				s.Width(34), s.Height(34), s.Radius(17), s.Background(p.PrimaryContainer),
+				s.Align(s.Center), s.Justify(s.Center),
+			).Children(func() {
+				ui.Icon(icon).Style(s.FontSize(design.FontLead), s.TextColor(p.OnPrimaryContainer))
 			})
-			ui.Text(c, value).FontSize(design.FontHero).FontWeight(600).
-				TextColor(p.OnSurface).SingleLine().FontFeatures("lnum")
+			ui.Text(label).Style(s.FontSize(design.FontCaption), s.FontWeight(500),
+				s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 		})
+		ui.Text(value).Style(s.FontSize(design.FontHero), s.FontWeight(600),
+			s.TextColor(p.OnSurface), s.SingleLine(true), s.FontFeatures("lnum"))
+	})
 }
 
 // todayLearning 首页左栏：今天记下的学习条目。
-func todayLearning(c *ui.Context, a *app.App, today model.Day) ui.Element {
-	p := design.PaletteOf(c)
+func todayLearning(a *app.App) ui.Element {
+	p := design.PaletteOf()
 	const max = 3
 
-	return design.SectionCard(c, locales.HomeWhatLearned(), "", func() {
-		if len(today.Entries) == 0 {
-			design.EmptyState(c, design.IconBook, locales.HomeNoEntriesYet(),
-				locales.StudyRecordHint(),
-				locales.StudyWriteToday(), func() { a.OpenEditor(a.Today, "") })
-			return
-		}
-
-		for i, e := range today.Entries {
-			if i == max {
-				break
+	return design.SectionCard(locales.HomeWhatLearned(), "", func() {
+		ui.Dynamic(func() {
+			today := a.DayShown(a.Today.Get())
+			if len(today.Entries) == 0 {
+				design.EmptyState(design.IconBook, locales.HomeNoEntriesYet(),
+					locales.StudyRecordHint(), locales.StudyWriteToday(), func() {
+						a.OpenEditor(a.Today.Peek(), "")
+					})
+				return
 			}
-			ui.Column(c).Gap(5).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					design.Chip(c, e.Subject, design.TonePrimary)
-					if topic := design.TopicLine(e); topic != "" {
-						ui.Text(c, topic).FontSize(design.FontSmall).
-							TextColor(p.OnSurfaceVariant).SingleLine().Grow(1)
+
+			for i, e := range today.Entries {
+				if i == max {
+					break
+				}
+				ui.Column().Style(s.Gap(5)).Children(func() {
+					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+						design.Chip(e.Subject, design.TonePrimary)
+						if topic := design.TopicLine(e); topic != "" {
+							ui.Text(topic).Style(s.FontSize(design.FontSmall),
+								s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Grow(1))
+						}
+					})
+					summary := ""
+					if len(e.Points) > 0 {
+						summary = e.Points[0].Text
+					} else if strings.TrimSpace(e.Note) != "" {
+						summary = design.FirstLine(e.Note)
+					}
+					if summary != "" {
+						ui.Text(summary).Style(s.FontSize(design.FontBody),
+							s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Padding(0, 2))
 					}
 				})
-				summary := ""
-				if len(e.Points) > 0 {
-					summary = e.Points[0].Text
-				} else if strings.TrimSpace(e.Note) != "" {
-					summary = design.FirstLine(e.Note)
-				}
-				if summary != "" {
-					ui.Text(c, summary).FontSize(design.FontBody).
-						TextColor(p.OnSurfaceVariant).SingleLine().Padding(0, 2)
-				}
-			})
-		}
+			}
 
-		if extra := len(today.Entries) - max; extra > 0 {
-			ui.Text(c, locales.StudyMoreEntries(extra)).FontSize(design.FontCaption).
-				TextColor(p.OnSurfaceVariant)
-		}
+			if extra := len(today.Entries) - max; extra > 0 {
+				ui.Text(locales.StudyMoreEntries(extra)).Style(
+					s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
+			}
+		})
 
-		ui.Row(c).Children(func() {
-			design.TextButton(c, "view-all-study", locales.StudyViewAll(), func() {
+		ui.Row().Children(func() {
+			design.TextButton("view-all-study", locales.StudyViewAll(), func() {
 				a.Router.Push("/study")
 			})
 		})
@@ -244,63 +265,74 @@ func todayLearning(c *ui.Context, a *app.App, today model.Day) ui.Element {
 }
 
 // dueCard 首页右栏：今天与明天到期的待办（含已过期的）。
-func dueCard(c *ui.Context, a *app.App) ui.Element {
-	p := design.PaletteOf(c)
-	due := model.DueSoon(a.Todos, a.Today)
+func dueCard(a *app.App) ui.Element {
+	p := design.PaletteOf()
 
-	return design.SectionCard(c, locales.TodoReminders(), "", func() {
-		if len(due) == 0 {
-			ui.Text(c, locales.TodoNoDueSoon()).FontSize(design.FontBody).
-				TextColor(p.OnSurfaceVariant)
-			ui.Row(c).Children(func() {
-				design.TonalButton(c, "goto-todo", locales.HomeViewTodos(), nil, func() { a.Router.Push("/todo") })
-			})
-			return
-		}
-
-		for i, todo := range due {
-			if i == 4 {
-				break
+	return design.SectionCard(locales.TodoReminders(), "", func() {
+		ui.Dynamic(func() {
+			today := a.Today.Get()
+			due := model.DueSoon(a.Todos.Get(), today)
+			if len(due) == 0 {
+				ui.Text(locales.TodoNoDueSoon()).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
+				ui.Row().Children(func() {
+					design.TonalButton("goto-todo", locales.HomeViewTodos(), nil, func() { a.Router.Push("/todo") })
+				})
+				return
 			}
-			dueRow(c, a, todo)
-		}
 
-		if extra := len(due) - 4; extra > 0 {
-			ui.Text(c, locales.TodoMore(extra)).FontSize(design.FontCaption).TextColor(p.OnSurfaceVariant)
-		}
+			for i, todo := range due {
+				if i == 4 {
+					break
+				}
+				dueRow(a, todo, today)
+			}
 
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.TodoPending(len(due))).FontSize(design.FontCaption).
-				TextColor(p.OnSurfaceVariant)
-			ui.Spacer(c)
-			design.TextButton(c, "all-todos", locales.TodoAll(), func() { a.Router.Push("/todo") })
+			if extra := len(due) - 4; extra > 0 {
+				ui.Text(locales.TodoMore(extra)).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
+			}
+
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.TodoPending(len(due))).Style(
+					s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
+				ui.Spacer()
+				design.TextButton("all-todos", locales.TodoAll(), func() { a.Router.Push("/todo") })
+			})
 		})
 	})
 }
 
 // dueRow 是一条到期提醒：勾选框、内容、截止状态。
-func dueRow(c *ui.Context, a *app.App, todo model.Todo) {
-	p := design.PaletteOf(c)
+func dueRow(a *app.App, todo model.Todo, today string) {
+	p := design.PaletteOf()
 	id := todo.ID
-	idx := a.TodoIndex(id)
-	if idx < 0 {
-		return
-	}
 
-	row := ui.Row(c.Key("home-todo-"+id)).Gap(10).AlignItems(ui.Center).
-		Padding(4, 8).Radius(design.RadiusXS)
-	hovered := row.Hovered()
+	row := ui.Row().Key("home-todo-"+id).Style(
+		s.Gap(10), s.Align(s.Center), s.Padding(4, 8), s.Radius(design.RadiusXS),
+		design.HoverLayer(p.OnSurface),
+	)
 	row.Children(func() {
-		cb := design.Checkbox(c, "home-cb-"+id, &a.Todos[idx].Done, todo.Text)
-		cb.OnChange(func() {
+		cb := ui.NewSignal(todo.Done)
+		design.Checkbox("home-cb-"+id, cb, todo.Text)
+		ui.Watch(cb.Get, func(done bool, _ bool) {
 			if i := a.TodoIndex(id); i >= 0 {
-				a.SaveTodo(a.Todos[i])
+				t := a.Todos.Peek()[i]
+				if t.Done == done {
+					return
+				}
+				t.Done = done
+				a.SaveTodo(t)
 			}
 		})
-		ui.Text(c, todo.Text).FontSize(design.FontBody).Grow(1).SingleLine().
-			TextColor(p.OnSurface)
+		text := todo.Text
+		if todo.Done {
+			ui.Text(text).Style(s.FontSize(design.FontBody), s.Grow(1), s.SingleLine(true),
+				s.TextColor(p.OnSurfaceVariant), s.Strikethrough(true))
+		} else {
+			ui.Text(text).Style(s.FontSize(design.FontBody), s.Grow(1), s.SingleLine(true),
+				s.TextColor(p.OnSurface))
+		}
 
-		state := todo.DueStateOf(a.Today)
+		state := todo.DueStateOf(today)
 		tone := design.ToneNeutral
 		switch state {
 		case model.DueOverdue:
@@ -308,18 +340,13 @@ func dueRow(c *ui.Context, a *app.App, todo model.Todo) {
 		case model.DueToday:
 			tone = design.TonePrimary
 		}
-		design.Chip(c, todo.DueLabel(a.Today), tone)
+		design.Chip(todo.DueLabel(today), tone)
 	})
-	row.Background(design.HoverLayer(row, "hover", p.OnSurface, hovered))
 }
 
 // cardSurface 返回卡片的底色：浅色是纯白，深色是高一层容器。
-func cardSurface(c *ui.Context) ui.Color {
-	p := design.PaletteOf(c)
-	if p.Dark {
-		return p.SurfaceContainer
-	}
-	return p.SurfaceContainerLowest
+func cardSurface() s.Color {
+	return s.LightDark(design.Light().SurfaceContainerLowest, design.Dark().SurfaceContainer)
 }
 
 // plural 返回「3 条」这样的数量词。

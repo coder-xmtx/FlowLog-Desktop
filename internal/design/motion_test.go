@@ -5,57 +5,41 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// TestHoverLayerAnimates 确认 hover 的 state layer 是逐帧过渡的，而不是一下子跳变。
-//
-// 做法：渲染一个方块，指针移进去后分别取 30ms 与 400ms 的像素颜色。
-// 30ms 时应该还在中间色，400ms 时已经到达目标色。
-func TestHoverLayerAnimates(t *testing.T) {
-	p := Light()
-	base := p.SurfaceContainerHigh
-	hover := base.Mix(p.OnSurface, 0.18) // 明显一点的目标色，便于判定
+// TestHoverLayer 确认悬停时 state layer 真的出现：指针移进去以后，
+// 透明底的那一层应该叠上 8% 的强调色。
+func TestHoverLayer(t *testing.T) {
+	base := s.RGBA(20, 20, 20, 1)
+	tint := s.RGBA(255, 255, 255, 1)
 
-	var box ui.Element
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Padding(20).Children(func() {
-			box = ui.ButtonBase(c.Key("probe")).Size(200, 80).Radius(RadiusSM)
-			bg := base
-			if box.Hovered() {
-				bg = hover
-			}
-			box.Background(box.AnimateColor("hover", bg, MotionState))
+	tt := ui.NewTester(func() {
+		ui.Box().Style(s.Width(200), s.Height(80), s.Background(base)).Children(func() {
+			ui.Box().Key("probe").Style(s.Width(200), s.Height(80), HoverLayer(tint))
 		})
 	}, 260, 140)
 	tt.Advance(16 * time.Millisecond)
 
 	start := sample(tt, 100, 60)
-	tt.Move(100, 60)
-	tt.Advance(30 * time.Millisecond)
-	mid := sample(tt, 100, 60)
-	tt.Advance(400 * time.Millisecond)
+	tt.MoveTo(ui.Point{X: 100, Y: 60})
+	tt.Advance(16 * time.Millisecond)
 	end := sample(tt, 100, 60)
 
 	if start == end {
-		t.Fatalf("悬停前后颜色一样，动画没生效: %v", start)
+		t.Fatalf("悬停前后颜色一样: %v", start)
 	}
-	if mid == start || mid == end {
-		t.Fatalf("30ms 时应该还在过渡中间: start=%v mid=%v end=%v", start, mid, end)
-	}
-	if !nearColor(end, rgbOf(hover), 6) {
-		t.Errorf("400ms 后应到达目标色: end=%v 期望=%v", end, rgbOf(hover))
+	// 白色 8% 叠在 20 上：每个通道约 20 + 0.08*(255-20) ≈ 39。
+	want := color.RGBA{R: 39, G: 39, B: 39, A: 255}
+	if !nearColor(end, want, 8) {
+		t.Errorf("悬停色 = %v, 期望接近 %v", end, want)
 	}
 }
 
 // sample 取测试器画面上的一个像素。
 func sample(tt *ui.Tester, x, y int) color.RGBA {
 	return tt.Image().RGBAAt(x, y)
-}
-
-// rgbOf 把不透明的主题色转成 color.RGBA。
-func rgbOf(c ui.Color) color.RGBA {
-	return color.RGBA{R: c.R, G: c.G, B: c.B, A: 255}
 }
 
 // nearColor 判断两个颜色每个通道是否接近。

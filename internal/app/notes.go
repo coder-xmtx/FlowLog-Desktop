@@ -6,6 +6,8 @@ import (
 
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang/locales"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // 随笔的动作：写、改、删、搜索。
@@ -15,35 +17,36 @@ import (
 // NoteEditorState 是「写随笔」弹窗的草稿。
 type NoteEditorState struct {
 	// Open 表示弹窗是否显示。
-	Open bool
+	Open *ui.Signal[bool]
 	// Date 是这条随笔所属的日期。
-	Date time.Time
+	Date *ui.Signal[time.Time]
 	// ID 是正在编辑的随笔 ID；空字符串表示新增。
 	ID string
 	// Text 是正文。
-	Text string
+	Text *ui.Signal[string]
 	// Err 是校验失败时的提示。
-	Err string
+	Err *ui.Signal[string]
 }
 
 // OpenNoteEditor 打开随笔编辑器：id 为空表示新增。
 func (a *App) OpenNoteEditor(date, id string) {
 	ed := &a.NoteEditor
-	ed.Open = true
+	ed.Open.Set(true)
 	ed.ID = id
-	ed.Err = ""
-	ed.Date = model.MustDate(date)
-	if ed.Date.IsZero() {
-		ed.Date, _ = model.ParseDate(a.Today)
+	ed.Err.Set("")
+	d := model.MustDate(date)
+	if d.IsZero() {
+		d, _ = model.ParseDate(a.Today.Peek())
 	}
-	ed.Text = ""
+	ed.Date.Set(d)
+	ed.Text.Set("")
 	if id == "" {
 		return
 	}
-	for _, note := range a.Notes {
+	for _, note := range a.Notes.Peek() {
 		if note.ID == id {
-			ed.Text = note.Text
-			ed.Date = model.MustDate(note.Date)
+			ed.Text.Set(note.Text)
+			ed.Date.Set(model.MustDate(note.Date))
 			return
 		}
 	}
@@ -51,13 +54,13 @@ func (a *App) OpenNoteEditor(date, id string) {
 
 // SaveNoteEditor 校验草稿并写入。
 func (a *App) SaveNoteEditor() {
-	a.NoteEditor.Err = ""
-	text := strings.TrimSpace(a.NoteEditor.Text)
+	a.NoteEditor.Err.Set("")
+	text := strings.TrimSpace(a.NoteEditor.Text.Peek())
 	if text == "" {
-		a.NoteEditor.Err = locales.ErrorWriteSomething()
+		a.NoteEditor.Err.Set(locales.ErrorWriteSomething())
 		return
 	}
-	date := a.NoteEditor.Date.Format(model.DateLayout)
+	date := a.NoteEditor.Date.Peek().Format(model.DateLayout)
 	note := model.Note{
 		ID:   a.NoteEditor.ID,
 		Date: date,
@@ -68,23 +71,26 @@ func (a *App) SaveNoteEditor() {
 		note.ID = model.NewID()
 	}
 	if err := a.Store.SaveNote(note); err != nil {
-		a.NoteEditor.Err = err.Error()
+		a.NoteEditor.Err.Set(err.Error())
 		return
 	}
+	notes := a.Notes.Peek()
 	if i := a.noteIndex(note.ID); i >= 0 {
-		a.Notes[i] = note
+		notes[i] = note
 	} else {
-		a.Notes = append(a.Notes, note)
+		notes = append(notes, note)
 	}
+	a.Notes.Set(notes)
 	a.sortNotes()
-	a.NoteEditor.Open = false
+	a.NoteEditor.Open.Set(false)
 	a.Toast(locales.CommonSaved(), locales.JournalTitleWith(model.DisplayDate(date)))
 }
 
 // noteIndex 返回某条随笔在 Notes 里的下标。
 func (a *App) noteIndex(id string) int {
-	for i := range a.Notes {
-		if a.Notes[i].ID == id {
+	notes := a.Notes.Peek()
+	for i := range notes {
+		if notes[i].ID == id {
 			return i
 		}
 	}
@@ -93,17 +99,19 @@ func (a *App) noteIndex(id string) int {
 
 // sortNotes 保持与数据库一致的顺序：日期倒序，同一天按写入时刻倒序。
 func (a *App) sortNotes() {
+	notes := a.Notes.Peek()
 	// 切片很小（一年最多几百条），插入排序足够且稳定。
-	for i := 1; i < len(a.Notes); i++ {
+	for i := 1; i < len(notes); i++ {
 		for j := i; j > 0; j-- {
-			x, y := a.Notes[j-1], a.Notes[j]
+			x, y := notes[j-1], notes[j]
 			before := x.Date > y.Date || (x.Date == y.Date && x.At > y.At)
 			if !before {
 				break
 			}
-			a.Notes[j-1], a.Notes[j] = y, x
+			notes[j-1], notes[j] = y, x
 		}
 	}
+	a.Notes.Set(notes)
 }
 
 // AskDeleteNote 弹出确认，删掉一条随笔。
@@ -112,14 +120,12 @@ func (a *App) AskDeleteNote(id string) {
 	if i < 0 {
 		return
 	}
-	text := firstLine(a.Notes[i].Text)
-	a.Confirm = ConfirmState{
-		Open:    true,
-		Title:   locales.JournalDeleteConfirm(),
-		Message: locales.JournalDeleteMessage(text),
-		Yes:     locales.CommonDelete(),
-		YesFunc: func() { a.DeleteNote(id) },
-	}
+	text := firstLine(a.Notes.Peek()[i].Text)
+	a.Confirm.Title.Set(locales.JournalDeleteConfirm())
+	a.Confirm.Message.Set(locales.JournalDeleteMessage(text))
+	a.Confirm.Yes.Set(locales.CommonDelete())
+	a.Confirm.YesFunc = func() { a.DeleteNote(id) }
+	a.Confirm.Open.Set(true)
 }
 
 // DeleteNote 删除一条随笔，并给一次撤销的机会。
@@ -128,18 +134,19 @@ func (a *App) DeleteNote(id string) {
 	if i < 0 {
 		return
 	}
-	removed := a.Notes[i]
+	notes := a.Notes.Peek()
+	removed := notes[i]
 	if err := a.Store.DeleteNote(id); err != nil {
 		a.ToastError(locales.JournalDeleteFailed(), err.Error())
 		return
 	}
-	a.Notes = append(a.Notes[:i], a.Notes[i+1:]...)
+	a.Notes.Set(append(notes[:i:i], notes[i+1:]...))
 	a.ToastUndo(locales.JournalDeleted(), locales.CommonUndo(), func() {
 		if err := a.Store.SaveNote(removed); err != nil {
 			a.ToastError(locales.JournalRestoreFailed(), err.Error())
 			return
 		}
-		a.Notes = append(a.Notes, removed)
+		a.Notes.Set(append(a.Notes.Peek(), removed))
 		a.sortNotes()
 	})
 }
@@ -147,13 +154,15 @@ func (a *App) DeleteNote(id string) {
 // FilteredNotes 按搜索词筛选随笔，日期倒序。
 //
 // 空搜索返回全部；命中的文字由页面负责高亮。
+// 在绑定或记忆值里调用：它读 NoteQuery 与 Notes，会跟着两者变。
 func (a *App) FilteredNotes() []model.Note {
-	q := strings.TrimSpace(a.NoteQuery)
+	q := strings.TrimSpace(a.NoteQuery.Get())
+	notes := a.Notes.Get()
 	if q == "" {
-		return a.Notes
+		return notes
 	}
-	out := make([]model.Note, 0, len(a.Notes))
-	for _, note := range a.Notes {
+	out := make([]model.Note, 0, len(notes))
+	for _, note := range notes {
 		if model.QueryHit(note.Text, q) || model.QueryHit(model.DisplayDate(note.Date), q) {
 			out = append(out, note)
 		}
@@ -172,8 +181,9 @@ func firstLine(s string) string {
 // TodayNoteCount 返回今天写了几条随笔。
 func (a *App) TodayNoteCount() int {
 	n := 0
-	for _, note := range a.Notes {
-		if note.Date == a.Today {
+	today := a.Today.Peek()
+	for _, note := range a.Notes.Peek() {
+		if note.Date == today {
 			n++
 		}
 	}

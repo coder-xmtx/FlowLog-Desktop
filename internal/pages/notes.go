@@ -4,174 +4,166 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang/locales"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // Notes 是随笔页：按日期倒序的一列文字卡片，可以搜索。
 //
 // 随笔不按科目组织、也没有勾选，就是每天随手写下的东西。
-func Notes(c *ui.Context, a *app.App) {
-	p := design.PaletteOf(c)
-	notes := a.FilteredNotes()
-
-	subtitle := locales.JournalCount(len(a.Notes))
-	if strings.TrimSpace(a.NoteQuery) != "" {
-		subtitle = locales.JournalSearchCount(strings.TrimSpace(a.NoteQuery), len(notes))
-	}
-
-	ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-		design.PageHeader(c, locales.JournalTitle(), subtitle, func() {
-			search := ui.SearchField(c.Key("note-search"), &a.NoteQuery).
-				Placeholder(locales.JournalSearchHint()).Label(locales.JournalSearch()).Width(220).
-				Height(design.ControlHeight)
-			_ = search
-			design.FilledButton(c, "note-add", locales.JournalWrite(), design.IconPen, func() {
-				a.OpenNoteEditor(a.Today, "")
+func Notes(a *app.App) {
+	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+		design.PageHeader(locales.JournalTitle(), func() string {
+			q := strings.TrimSpace(a.NoteQuery.Get())
+			if q != "" {
+				return locales.JournalSearchCount(q, len(a.FilteredNotes()))
+			}
+			return locales.JournalCount(len(a.Notes.Get()))
+		}, func() {
+			ui.SearchField(a.NoteQuery).
+				Placeholder(locales.JournalSearchHint()).Key("note-search").
+				Label(locales.JournalSearch()).Style(s.Width(220), s.Height(design.ControlHeight))
+			design.FilledButton("note-add", locales.JournalWrite(), design.IconPen, func() {
+				a.OpenNoteEditor(a.Today.Peek(), "")
 			})
 		})
 
-		if len(notes) == 0 {
-			if strings.TrimSpace(a.NoteQuery) != "" {
-				design.EmptyState(c, design.IconSearch, locales.JournalNoMatching(),
-					locales.JournalTryDifferentKeyword(), locales.SearchClear(), func() { a.NoteQuery = "" })
-			} else {
-				design.EmptyState(c, design.IconNote, locales.JournalNoEntries(),
-					locales.JournalWriteHint(), locales.JournalWriteFirst(), func() {
-						a.OpenNoteEditor(a.Today, "")
-					})
-			}
-			return
-		}
+		notes := ui.NewMemoFunc(a.FilteredNotes, func(x, y []model.Note) bool { return false })
 
-		a.NoteList.Key = func(i int) any {
-			if i < 0 || i >= len(notes) {
-				return i
-			}
-			return notes[i].ID
-		}
-		ui.List(c, &a.NoteList, len(notes), func(i int) {
-			if i < 0 || i >= len(notes) {
-				return
-			}
-			noteCard(c, a, notes[i])
-		}).Grow(1).Padding(2, 32, 26).Gap(14)
-		_ = p
+		ui.Show(func() bool { return len(notes.Get()) == 0 }, func() {
+			ui.Show(func() bool { return strings.TrimSpace(a.NoteQuery.Get()) != "" }, func() {
+				design.EmptyState(design.IconSearch, locales.JournalNoMatching(),
+					locales.JournalTryDifferentKeyword(), locales.SearchClear(), func() { a.NoteQuery.Set("") })
+			}, func() {
+				design.EmptyState(design.IconNote, locales.JournalNoEntries(),
+					locales.JournalWriteHint(), locales.JournalWriteFirst(), func() {
+						a.OpenNoteEditor(a.Today.Peek(), "")
+					})
+			})
+		}, func() {
+			ui.ScrollView().Style(s.Grow(1), s.Padding(2, 32, 26), s.Gap(14)).Children(func() {
+				ui.For(notes, func(n model.Note) string { return n.ID }, func(n model.Note) {
+					noteCard(a, n)
+				})
+			})
+		})
 	})
 }
 
 // noteCard 是一条随笔：日期头、正文，以及悬停时出现的编辑与删除。
-func noteCard(c *ui.Context, a *app.App, note model.Note) {
-	p := design.PaletteOf(c)
+func noteCard(a *app.App, note model.Note) {
+	p := design.PaletteOf()
 	rel := model.RelativeDay(note.Date)
+	hovered := ui.NewSignal(false)
 
-	card := ui.Column(c.Key("note-"+note.ID)).Padding(20, 22).Gap(10).
-		Radius(design.RadiusMD).Background(cardSurface(c)).
-		Shadow(0, 1, 2, 0, ui.RGBA(23, 32, 74, 0.04)).
-		Shadow(0, 6, 16, 0, ui.RGBA(23, 32, 74, 0.05))
-	hovered := card.Hovered()
+	card := ui.Column().Key("note-"+note.ID).Style(
+		s.Padding(20, 22), s.Gap(10), s.Radius(design.RadiusMD),
+		s.Background(cardSurface()),
+		s.Shadow(
+			s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(23, 32, 74, 0.04)},
+			s.BoxShadow{Y: 6, Blur: 16, Color: s.RGBA(23, 32, 74, 0.05)},
+		),
+	)
+	card.OnHover(func(in bool) { hovered.Set(in) })
 
 	card.Children(func() {
-		ui.Row(c).Gap(9).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, model.DisplayDate(note.Date)).FontSize(design.FontHeading).
-				FontWeight(600).SingleLine().TextColor(p.OnSurface)
-			ui.Text(c, model.Weekday(model.MustDate(note.Date))).
-				FontSize(design.FontSmall).TextColor(p.OnSurfaceVariant)
+		ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
+			ui.Text(model.DisplayDate(note.Date)).Style(
+				s.FontSize(design.FontHeading), s.FontWeight(600), s.SingleLine(true), s.TextColor(p.OnSurface))
+			ui.Text(model.Weekday(model.MustDate(note.Date))).Style(
+				s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 			if rel != "" {
-				design.Chip(c, rel, design.TonePrimary)
+				design.Chip(rel, design.TonePrimary)
 			}
-			ui.Spacer(c)
+			ui.Spacer()
 			if note.At != "" {
-				ui.Text(c, note.At).FontSize(design.FontCaption).TextColor(p.OnSurfaceVariant)
+				ui.Text(note.At).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 			}
-			opacity := 0.45 + 0.55*boolFloat(hovered)
-			edit := design.IconButton(c, "note-edit-"+note.ID, locales.JournalEditEntry(), design.IconPen, func() {
+			hoverOnly(design.IconButton("note-edit-"+note.ID, locales.JournalEditEntry(), design.IconPen, func() {
 				a.OpenNoteEditor(note.Date, note.ID)
-			})
-			edit.Opacity(card.Animate("note-edit", opacity, design.MotionState.Duration))
-			del := design.IconButton(c, "note-del-"+note.ID, locales.JournalDelete(), design.IconTrash, func() {
+			}), hovered)
+			hoverOnly(design.IconButton("note-del-"+note.ID, locales.JournalDelete(), design.IconTrash, func() {
 				a.AskDeleteNote(note.ID)
-			})
-			del.Opacity(card.Animate("note-del", opacity, design.MotionState.Duration))
+			}), hovered)
 		})
 
-		highlightedText(c, note.Text, a.NoteQuery, design.FontBody, p.OnSurface).
-			LineHeight(1.65)
+		ui.Dynamic(func() {
+			highlightedText(note.Text, a.NoteQuery.Get(), design.FontBody, p.OnSurface).
+				Style(s.LineHeight(1.65))
+		})
 	})
 }
 
 // NoteEditor 是写 / 改随笔的弹窗。
-func NoteEditor(c *ui.Context, a *app.App) {
-	if !a.NoteEditor.Open {
-		return
-	}
-	p := design.PaletteOf(c)
-	editing := a.NoteEditor.ID != ""
+func NoteEditor(a *app.App) {
+	ui.Show(func() bool { return a.NoteEditor.Open.Get() }, func() {
+		noteEditor(a)
+	})
+}
+
+// noteEditor 构建随笔编辑器本身：弹窗关掉时它整棵被移除，下次打开重新创建，
+// 所以标题、删除按钮这些「打开时才知道」的东西直接读当时的草稿状态即可。
+func noteEditor(a *app.App) {
+	p := design.PaletteOf()
+	ed := &a.NoteEditor
+	editing := ed.ID != ""
 
 	title := locales.JournalWrite()
 	if editing {
 		title = locales.JournalEdit()
 	}
 
-	design.Dialog(c, &a.NoteEditor.Open, func() {
-		_, windowHeight := c.Size()
-		formHeight := windowHeight - 340
-		if formHeight < 200 {
-			formHeight = 200
-		}
-
-		ui.Column(c).Width(560).Gap(16).Children(func() {
-			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, title).FontSize(design.FontHeading).FontWeight(600).
-					TextColor(p.OnSurface).SingleLine()
-				ui.Spacer(c)
-				ui.Text(c, app.CmdName+locales.CommonSaveShortcut()).FontSize(design.FontTiny).
-					TextColor(p.OnSurfaceVariant)
-				design.IconButton(c, "close-note-editor", locales.CommonClose(), design.IconClose, func() {
-					a.NoteEditor.Open = false
+	design.Dialog(ed.Open, func() {
+		ui.Column().Style(s.Width(560), s.Gap(16)).Children(func() {
+			ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Text(title).Style(s.FontSize(design.FontHeading), s.FontWeight(600),
+					s.TextColor(p.OnSurface), s.SingleLine(true))
+				ui.Spacer()
+				ui.Text(app.CmdName+locales.CommonSaveShortcut()).Style(
+					s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
+				design.IconButton("close-note-editor", locales.CommonClose(), design.IconClose, func() {
+					ed.Open.Set(false)
 				})
 			})
 
-			ui.Column(c).Width(168).Children(func() {
-				ui.Field(c, locales.FieldDate(), func() {
-					ui.DateInput(c.Key("note-date"), &a.NoteEditor.Date).Label(locales.FieldDate())
+			ui.Column().Style(s.Width(168)).Children(func() {
+				ui.Field(locales.FieldDate(), func() {
+					ui.DateInput(ed.Date).Key("note-date").Label(locales.FieldDate())
 				})
 			})
 
-			ui.Field(c, locales.FieldContent(), func() {
-				ui.TextArea(c.Key("note-text"), &a.NoteEditor.Text).Label(locales.FieldContent()).
+			ui.Field(locales.FieldContent(), func() {
+				ui.TextArea(ed.Text).
 					Lines(8, 16).
-					Placeholder(locales.HomeWhatRemember())
+					Placeholder(locales.HomeWhatRemember()).Key("note-text").Label(locales.FieldContent())
 			})
 
-			if a.NoteEditor.Err != "" {
-				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.Icon(c, design.IconAlert).FontSize(design.FontBody).TextColor(p.Error)
-					ui.Text(c, a.NoteEditor.Err).FontSize(design.FontSmall).
-						TextColor(p.Error).Grow(1)
+			ui.Show(func() bool { return ed.Err.Get() != "" }, func() {
+				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Icon(design.IconAlert).Style(s.FontSize(design.FontBody), s.TextColor(p.Error))
+					ui.Text(ed.Err).Style(s.FontSize(design.FontSmall), s.TextColor(p.Error), s.Grow(1))
 				})
-			}
+			})
 
-			design.Divider(c)
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			design.Divider()
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				if editing {
-					design.DangerTextButton(c, "delete-note", locales.CommonDeleteThis(), func() {
-						id := a.NoteEditor.ID
-						a.NoteEditor.Open = false
+					design.DangerTextButton("delete-note", locales.CommonDeleteThis(), func() {
+						id := ed.ID
+						ed.Open.Set(false)
 						a.AskDeleteNote(id)
 					})
 				}
-				ui.Spacer(c)
-				design.TextButton(c, "cancel-note", locales.CommonCancel(), func() { a.NoteEditor.Open = false })
-				design.FilledButton(c, "save-note", locales.CommonSave(), nil, a.SaveNoteEditor)
+				ui.Spacer()
+				design.TextButton("cancel-note", locales.CommonCancel(), func() { ed.Open.Set(false) })
+				design.FilledButton("save-note", locales.CommonSave(), nil, a.SaveNoteEditor)
 			})
 		})
 
-		if c.Shortcut(ui.Cmd, ui.KeyEnter) {
-			a.SaveNoteEditor()
-		}
+		ui.Shortcut(ui.Cmd, ui.KeyEnter, func() { a.SaveNoteEditor() })
 	})
 }

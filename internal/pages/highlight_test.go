@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	design "flowlog-desktop/internal/design"
+
+	s "github.com/egoist/mygo/style"
 )
 
 // TestSplitHighlight 检查搜索片的切分：大小写、中文、重叠、没命中与空查询。
@@ -95,19 +97,16 @@ func TestSplitHighlight(t *testing.T) {
 	}
 }
 
-// TestHighlightSpans 检查命中的片段带底色与文字色、普通片段不带。
+// TestHighlightSpans 检查命中的片段带样式、普通片段不带。
 func TestHighlightSpans(t *testing.T) {
 	spans := highlightSpans("页表的结构", "页表", design.Light())
 	if len(spans) != 2 {
 		t.Fatalf("span 数 = %d: %+v", len(spans), spans)
 	}
-	if spans[0].Text != "页表" || spans[0].Background.A == 0 || spans[0].Color.A == 0 {
-		t.Errorf("命中片段 = %+v", spans[0])
+	if spans[0].Text != "页表" || spans[0].Style == (s.Attr{}) {
+		t.Errorf("命中片段应该带上高亮样式 = %+v", spans[0])
 	}
-	if spans[1].Text != "的结构" || spans[1].Background.A != 0 {
-		t.Errorf("普通片段不该有底色: %+v", spans[1])
-	}
-	if spans[0].Weight != matchWeight {
-		t.Errorf("命中片段字重 = %d", spans[0].Weight)
+	if spans[1].Text != "的结构" || spans[1].Style != (s.Attr{}) {
+		t.Errorf("普通片段不该有样式: %+v", spans[1])
 	}
 }

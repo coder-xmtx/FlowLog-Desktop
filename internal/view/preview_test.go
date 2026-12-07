@@ -51,7 +51,7 @@ func sampleApp(t *testing.T) *app.App {
 		t.Fatalf("app.New: %v", err)
 	}
 	// 预览不联网：背景图留空，走品牌渐变兜底。
-	a.BG = nil
+	a.BG.Set(nil)
 	// 设置页会展示当前版本的更新说明。
 	a.SetReleaseNotes("# 更新日志\n\n## " + app.Version + "\n\n" +
 		"- 全新 Material Design 3 界面\n" +
@@ -155,6 +155,8 @@ func TestPreview(t *testing.T) {
 	}
 
 	a := sampleApp(t)
+	tt := ui.NewTester(func() { Root(a) }, 1200, 820)
+	tt.Advance(300 * time.Millisecond)
 
 	// 默认深色
 	for _, p := range []struct{ path, name string }{
@@ -164,59 +166,82 @@ func TestPreview(t *testing.T) {
 		{"/todo", "todo"},
 		{"/settings", "settings"},
 	} {
-		a.Router.Push(p.path)
-		render(t, dir, p.name, a, 1200, 820)
+		gotoPage(tt, a, p.path)
+		snap(t, dir, p.name, tt)
 	}
 
 	// 浅色
-	a.Settings.Theme = model.ThemeLight
-	a.Router.Push("/")
-	render(t, dir, "home-light", a, 1200, 820)
-	a.Router.Push("/study")
-	render(t, dir, "study-light", a, 1200, 820)
-	a.Settings.Theme = model.ThemeDark
+	a.SetTheme(model.ThemeLight)
+	gotoPage(tt, a, "/")
+	snap(t, dir, "home-light", tt)
+	gotoPage(tt, a, "/study")
+	snap(t, dir, "study-light", tt)
+	a.SetTheme(model.ThemeDark)
+	tt.Advance(300 * time.Millisecond)
 
 	// 搜索命中高亮
-	a.Router.Push("/study")
-	a.Query = "虚拟存储器"
-	render(t, dir, "study-search", a, 1200, 820)
-	a.Query = ""
+	gotoPage(tt, a, "/study")
+	a.Query.Set("虚拟存储器")
+	tt.Advance(100 * time.Millisecond)
+	snap(t, dir, "study-search", tt)
+	a.Query.Set("")
 
 	// 按科目筛选
-	a.SubjectFilter = "数据结构"
-	render(t, dir, "study-filter", a, 1200, 820)
-	a.SubjectFilter = ""
+	a.SubjectFilter.Set("数据结构")
+	tt.Advance(100 * time.Millisecond)
+	snap(t, dir, "study-filter", tt)
+	a.SubjectFilter.Set("")
 
 	// 写学记弹窗
 	a.OpenEditor(model.Today(), "e-today-1")
-	render(t, dir, "editor", a, 1200, 820)
-	a.Editor.Open = false
+	tt.Advance(100 * time.Millisecond)
+	snap(t, dir, "editor", tt)
+	a.Editor.Open.Set(false)
+	tt.Advance(100 * time.Millisecond)
 
 	// 写随笔弹窗（带内容）
 	a.OpenNoteEditor(model.Today(), "n1")
-	render(t, dir, "note-editor", a, 1200, 820)
-	a.NoteEditor.Open = false
+	tt.Advance(100 * time.Millisecond)
+	snap(t, dir, "note-editor", tt)
+	a.NoteEditor.Open.Set(false)
+	tt.Advance(100 * time.Millisecond)
 
 	// 空弹窗 + 校验失败
-	a.OpenEditor(a.Today, "")
+	a.OpenEditor(a.Today.Peek(), "")
 	a.SaveEditor()
-	render(t, dir, "editor-error", a, 1200, 820)
-	a.Editor.Open = false
+	tt.Advance(100 * time.Millisecond)
+	snap(t, dir, "editor-error", tt)
+	a.Editor.Open.Set(false)
+	tt.Advance(100 * time.Millisecond)
 
 	// 首次启动引导
-	a.Settings.UserName, a.Settings.Onboarded = "", false
-	a.Onboarding = app.OnboardingState{Open: true}
-	render(t, dir, "onboarding", a, 1200, 820)
-	a.Onboarding.Open = false
-	a.Settings.UserName, a.Settings.Onboarded = "小明", true
+	st := a.Settings.Peek()
+	st.UserName, st.Onboarded = "", false
+	a.Settings.Set(st)
+	a.Onboarding.Open.Set(true)
+	tt.Advance(100 * time.Millisecond)
+	snap(t, dir, "onboarding", tt)
+	a.Onboarding.Open.Set(false)
+	st = a.Settings.Peek()
+	st.UserName, st.Onboarded = "小明", true
+	a.Settings.Set(st)
+	tt.Advance(100 * time.Millisecond)
 
 	// 窄窗口
-	a.Router.Push("/study")
-	render(t, dir, "study-narrow", a, 900, 620)
+	tt.Resize(900, 620)
+	gotoPage(tt, a, "/study")
+	snap(t, dir, "study-narrow", tt)
 
 	// 高窗口：整页设置
-	// 英文界面
+	tt.Resize(1100, 1500)
+	gotoPage(tt, a, "/settings")
+	snap(t, dir, "settings-tall", tt)
+
+	// 英文界面：换语言后整棵视图重建一次，和真实应用里换语言的行为一致，
+	// 所以这里换完语言再开一个新的测试器。
 	useLocale(t, "en")
+	ttEn := ui.NewTester(func() { Root(a) }, 1200, 1400)
+	ttEn.Advance(300 * time.Millisecond)
 	for _, p := range []struct{ path, name string }{
 		{"/", "en-home"},
 		{"/study", "en-study"},
@@ -224,25 +249,25 @@ func TestPreview(t *testing.T) {
 		{"/todo", "en-todo"},
 		{"/settings", "en-settings"},
 	} {
-		a.Router.Replace(p.path)
-		render(t, dir, p.name, a, 1200, 1400)
+		gotoPage(ttEn, a, p.path)
+		snap(t, dir, p.name, ttEn)
 	}
 	useLocale(t, "")
-
-	a.Router.Push("/settings")
-	render(t, dir, "settings-tall", a, 1100, 1500)
 
 	t.Logf("预览图写到 %s", dir)
 }
 
-// render 走几帧再截图：列表要先量出行的真实高度，后面的行才摆得对位置。
-func render(t *testing.T, dir, name string, a *app.App, w, h int) {
-	t.Helper()
-	tt := ui.NewTester(func(c *ui.Context) { Root(c, a) }, w, h)
-	for i := 0; i < 3; i++ {
-		tt.Advance(16 * time.Millisecond)
+// gotoPage 切到某个页面，并等切换动画走完。
+func gotoPage(tt *ui.Tester, a *app.App, path string) {
+	if a.Router.Path() != path {
+		a.Router.Push(path)
 	}
-	// 让提示气泡消失，别挡住截图。
+	tt.Advance(400 * time.Millisecond)
+}
+
+// snap 走一帧再截图，顺便让提示气泡消失，别挡住画面。
+func snap(t *testing.T, dir, name string, tt *ui.Tester) {
+	t.Helper()
 	tt.Advance(5 * time.Second)
 
 	img := tt.Image()

@@ -6,6 +6,7 @@ import (
 
 	design "flowlog-desktop/internal/design"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -95,10 +96,12 @@ func highlightSpans(text, query string, p design.Palette) []ui.Span {
 	for _, seg := range segments {
 		span := ui.Span{Text: seg.Text}
 		if seg.Match {
-			span.Background = p.Highlight
-			span.Color = p.OnHighlight
-			span.Radius = 3
-			span.Weight = matchWeight
+			span.Style = s.Of(
+				s.Background(p.Highlight),
+				s.TextColor(p.OnHighlight),
+				s.Radius(3),
+				s.FontWeight(matchWeight),
+			)
 		}
 		spans = append(spans, span)
 	}
@@ -109,8 +112,8 @@ func highlightSpans(text, query string, p design.Palette) []ui.Span {
 //
 // 没有搜索词、或这段文字没有命中时返回普通 Text（更便宜，排版也完全一致）；
 // 命中时返回 RichText，命中的字加琥珀底色。参数 size/color 是字号与颜色。
-func highlightedText(c *ui.Context, text, query string, size float32, color ui.Color) ui.Element {
-	p := design.PaletteOf(c)
+func highlightedText(text, query string, size float32, color s.Color) ui.Element {
+	p := design.PaletteOf()
 	matched := false
 	for _, seg := range splitHighlight(text, query) {
 		if seg.Match {
@@ -119,8 +122,8 @@ func highlightedText(c *ui.Context, text, query string, size float32, color ui.C
 		}
 	}
 	if !matched {
-		return ui.Text(c, text).FontSize(size).TextColor(color)
+		return ui.Text(text).Style(s.FontSize(size), s.TextColor(color))
 	}
-	return ui.RichText(c, highlightSpans(text, query, p)...).
-		FontSize(size).TextColor(color)
+	return ui.Spans(highlightSpans(text, query, p)).
+		Style(s.FontSize(size), s.TextColor(color))
 }

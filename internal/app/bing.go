@@ -63,14 +63,16 @@ const (
 func (a *App) LoadBackground() {
 	day := model.Today()
 	if bmp, credit, ok := cachedBackground(day); ok {
-		a.BG, a.BGCopyright = bmp, credit
+		a.BG.Set(bmp)
+		a.BGCopyright.Set(credit)
 		return
 	}
 	// 先显示最近一张缓存，避免一片空白；新图到了再替换。
 	if bmp, credit, ok := latestCachedBackground(); ok {
-		a.BG, a.BGCopyright = bmp, credit
+		a.BG.Set(bmp)
+		a.BGCopyright.Set(credit)
 	}
-	a.BGLoading = true
+	a.BGLoading.Set(true)
 	go a.fetchBackgroundLoop()
 }
 
@@ -92,11 +94,12 @@ func (a *App) fetchBackgroundLoop() {
 // publishBackground 回到主线程写入背景（失败则保留原有图片）。
 func (a *App) publishBackground(bmp *ui.Bitmap, credit, day string, err error) {
 	apply := func() {
-		a.BGLoading = false
+		a.BGLoading.Set(false)
 		if err != nil || bmp == nil {
 			return
 		}
-		a.BG, a.BGCopyright = bmp, credit
+		a.BG.Set(bmp)
+		a.BGCopyright.Set(credit)
 		a.BGDay = day
 	}
 	if a.Win != nil {
@@ -168,13 +171,14 @@ func getBingMeta(client *http.Client) (bingMeta, error) {
 	return meta, nil
 }
 
-// backgroundCacheDir 返回背景图缓存目录（用户缓存目录下的 FlowLog/background）。
+// backgroundCacheDir 返回背景图缓存目录：用户配置目录（Windows 上是
+// Roaming）下的 FlowLog/background，和数据放在同一棵树里，不占用 Local。
 func backgroundCacheDir() (string, error) {
-	base, err := mygo.App.Path(mygo.PathCache)
+	base, err := mygo.App.Path(mygo.PathAppData)
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(base, "background")
+	dir := filepath.Join(base, "FlowLog", "background")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}

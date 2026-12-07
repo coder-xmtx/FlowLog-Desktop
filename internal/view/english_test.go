@@ -19,7 +19,7 @@ func TestEnglishPreviews(t *testing.T) {
 	for _, path := range []string{"/", "/study", "/notes", "/todo", "/settings"} {
 		a.Router.Push(path)
 		a.Router.Replace(path)
-		tt := ui.NewTester(func(c *ui.Context) { Root(c, a) }, 1200, 1400)
+		tt := ui.NewTester(func() { Root(a) }, 1200, 1400)
 		tt.Advance(16 * time.Millisecond)
 		for _, text := range tt.Texts() {
 			if hasHan(text) {

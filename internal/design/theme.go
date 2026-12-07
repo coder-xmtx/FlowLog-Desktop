@@ -3,6 +3,7 @@ package design
 import (
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -83,9 +84,9 @@ func Theme(p Palette, prefs ui.Preferences) *ui.Theme {
 
 	t.Danger = p.Error
 	t.Success = p.Tertiary
-	t.Warning = ui.Hex("#B26A00")
+	t.Warning = s.Hex("#B26A00")
 	if p.Dark {
-		t.Warning = ui.Hex("#FFB95C")
+		t.Warning = s.Hex("#FFB95C")
 	}
 	t.Selection = p.PrimaryContainer
 	t.Focus = p.Primary

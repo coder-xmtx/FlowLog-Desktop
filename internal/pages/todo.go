@@ -2,221 +2,255 @@ package pages
 
 import (
 	"strings"
+	"time"
 
 	"flowlog-desktop/internal/app"
-	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang/locales"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // Todo 是待办页：全部待办的列表，可按状态筛选，输入行可以顺便设截止日期。
-func Todo(c *ui.Context, a *app.App) {
-	p := design.PaletteOf(c)
-	done, total := model.TodoProgress(a.Todos)
+func Todo(a *app.App) {
+	p := design.PaletteOf()
 
-	subtitle := locales.TodoNoTodos()
-	if total > 0 {
-		subtitle = locales.TodoDoneCount(done, total)
-	}
-
-	ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-		design.PageHeader(c, locales.TodoTitle(), subtitle, func() {
-			ui.Segmented(c.Key("todo-filter"), &a.TodoFilter, locales.CommonAll(), locales.TodoInProgress(), locales.TodoCompleted()).
-				Label(locales.CommonFilter())
+	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+		design.PageHeader(locales.TodoTitle(), func() string {
+			done, total := model.TodoProgress(a.Todos.Get())
+			if total == 0 {
+				return locales.TodoNoTodos()
+			}
+			return locales.TodoDoneCount(done, total)
+		}, func() {
+			ui.Segmented(a.TodoFilter, locales.CommonAll(), locales.TodoInProgress(), locales.TodoCompleted()).
+				Key("todo-filter").Label(locales.CommonFilter())
 		})
 
 		// 输入行：内容 + 可选的截止日期 + 添加
-		ui.Row(c).Gap(10).Padding(2, 32, 12).Children(func() {
-			input := ui.TextInput(c.Key("todo-input"), &a.TodoDraft).
-				Placeholder(locales.TodoAddPlaceholder()).Label(locales.TodoNew()).
-				Height(design.ControlHeight).Grow(1)
-			if input.Submitted() {
-				a.AddTodo()
-			}
-			if a.FocusInput {
-				// 选完截止日期后把光标送回输入框，可以直接接着回车。
-				input.Focus()
-				a.FocusInput = false
-			}
-			duePicker(c, a)
-			add := design.FilledButton(c, "todo-add", locales.CommonAdd(), design.IconPlus, a.AddTodo)
-			add.Disabled(strings.TrimSpace(a.TodoDraft) == "")
+		ui.Row().Style(s.Gap(10), s.Padding(2, 32, 12)).Children(func() {
+			input := ui.TextInput(a.TodoDraft).Placeholder(locales.TodoAddPlaceholder())
+			input.OnSubmit(func() { a.AddTodo() })
+			input.Label(locales.TodoNew()).Key("todo-input").
+				Style(s.Height(design.ControlHeight), s.Grow(1))
+			ui.Watch(a.FocusInput.Get, func(v bool, _ bool) {
+				if v {
+					input.Focus()
+					a.FocusInput.Set(false)
+				}
+			})
+
+			duePicker(a)
+
+			add := design.FilledButton("todo-add", locales.CommonAdd(), design.IconPlus, a.AddTodo)
+			add.Disabled(func() bool { return strings.TrimSpace(a.TodoDraft.Get()) == "" })
 		})
 
 		// 进度
-		if total > 0 {
-			ui.Row(c).Gap(12).AlignItems(ui.Center).Padding(0, 32, 10).Children(func() {
-				ui.Progress(c, float64(done)/float64(total)).Grow(1).Height(6)
-				ui.Text(c, locales.TodoDoneRatio(done, total)).FontSize(design.FontCaption).
-					TextColor(p.OnSurfaceVariant)
-				if done > 0 {
-					design.TextButton(c, "clear-done", locales.TodoClearCompleted(), a.ClearDone)
-				}
+		ui.Dynamic(func() {
+			done, total := model.TodoProgress(a.Todos.Get())
+			if total == 0 {
+				return
+			}
+			ui.Row().Style(s.Gap(12), s.Align(s.Center), s.Padding(0, 32, 10)).Children(func() {
+				ui.ProgressBar(float64(done)/float64(total)).Style(s.Grow(1), s.Height(6))
+				ui.Text(locales.TodoDoneRatio(done, total)).Style(
+					s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
+				ui.Show(func() bool { return done > 0 }, func() {
+					design.TextButton("clear-done", locales.TodoClearCompleted(), a.ClearDone)
+				})
 			})
-		}
+		})
 
-		rows := a.TodoRows()
-		if len(rows) == 0 {
-			todoEmptyState(c, a, total)
-			return
-		}
+		rows := ui.NewMemoFunc(a.VisibleTodos, func(x, y []model.Todo) bool { return false })
+		size := ui.Current().Size()
 
 		// 列表放在一张卡片里，卡片贴着内容高度；待办多了才滚动。
-		_, windowHeight := c.Size()
-		maxList := windowHeight - 300
-		if maxList < 160 {
-			maxList = 160
-		}
-		ui.Column(c).Padding(0, 32, 24).Children(func() {
-			a.TodoList.Key = func(i int) any {
-				if i < 0 || i >= len(a.Visible) {
-					return i
-				}
-				return a.Todos[a.Visible[i]].ID
-			}
-			ui.List(c, &a.TodoList, len(rows), func(i int) {
-				if i < 0 || i >= len(a.Visible) {
-					return
-				}
-				todoRow(c, a, a.Visible[i])
-			}).MaxHeight(maxList).Padding(8).Radius(design.RadiusMD).
-				Background(cardSurface(c)).
-				Shadow(0, 1, 2, 0, ui.RGBA(23, 32, 74, 0.04)).
-				Shadow(0, 6, 16, 0, ui.RGBA(23, 32, 74, 0.05)).
-				Clip().
-				// 只保留竖向滚动条：行内容永远不该横向溢出。
-				ScrollbarAxes(false, true)
-
-			ui.Text(c, locales.TodoSortHint()).
-				FontSize(design.FontTiny).TextColor(p.OnSurfaceVariant).Padding(10, 4, 0)
+		ui.Column().Style(s.Padding(0, 32, 24)).Children(func() {
+			ui.Show(func() bool { return len(rows.Get()) == 0 }, func() {
+				todoEmptyState(a)
+			}, func() {
+				ui.ScrollView().Style(
+					s.MaxHeight(func() s.Length {
+						h := size.Get().Height - 300
+						if h < 160 {
+							h = 160
+						}
+						return s.Px(h)
+					}),
+					s.Padding(8), s.Radius(design.RadiusMD),
+					s.Background(cardSurface()),
+					s.Shadow(
+						s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(23, 32, 74, 0.04)},
+						s.BoxShadow{Y: 6, Blur: 16, Color: s.RGBA(23, 32, 74, 0.05)},
+					),
+				).ScrollbarAxes(false, true).Children(func() {
+					ui.For(rows, func(t model.Todo) string { return t.ID }, func(t model.Todo) {
+						todoRow(a, t.ID)
+					})
+					ui.Text(locales.TodoSortHint()).Style(
+						s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant), s.Padding(10, 4, 0))
+				})
+			})
 		})
 	})
 }
 
 // todoEmptyState 是各种「没有内容」时的引导。
-func todoEmptyState(c *ui.Context, a *app.App, total int) {
-	switch {
-	case total == 0:
-		design.EmptyState(c, design.IconInbox, locales.TodoNoTodos(),
-			locales.TodoAddHint(), "", nil)
-	case a.TodoFilter == 1:
-		design.EmptyState(c, design.IconCheckCircle, locales.TodoNoInProgress(),
-			locales.TodoRemainingHint(), locales.TodoViewCompleted(), func() { a.TodoFilter = 2 })
-	case a.TodoFilter == 2:
-		design.EmptyState(c, design.IconClock, locales.TodoNoCompleted(),
-			locales.TodoAfterCompleteHint(), locales.CommonViewAll(), func() { a.TodoFilter = 0 })
-	default:
-		design.EmptyState(c, design.IconInbox, locales.TodoNoMatching(), "", locales.CommonViewAll(), func() { a.TodoFilter = 0 })
-	}
+func todoEmptyState(a *app.App) {
+	ui.Dynamic(func() {
+		filter := a.TodoFilter.Get()
+		total := len(a.Todos.Get())
+		switch {
+		case total == 0:
+			design.EmptyState(design.IconInbox, locales.TodoNoTodos(),
+				locales.TodoAddHint(), "", nil)
+		case filter == 1:
+			design.EmptyState(design.IconCheckCircle, locales.TodoNoInProgress(),
+				locales.TodoRemainingHint(), locales.TodoViewCompleted(), func() { a.TodoFilter.Set(2) })
+		case filter == 2:
+			design.EmptyState(design.IconClock, locales.TodoNoCompleted(),
+				locales.TodoAfterCompleteHint(), locales.CommonViewAll(), func() { a.TodoFilter.Set(0) })
+		default:
+			design.EmptyState(design.IconInbox, locales.TodoNoMatching(), "",
+				locales.CommonViewAll(), func() { a.TodoFilter.Set(0) })
+		}
+	})
 }
 
 // todoRow 是一条待办。
 //
-// 删除按钮始终占位，只在鼠标移到这一行时才显示：
+// 复制与删除按钮始终占位，只在鼠标移到这一行时才显示：
 // 如果按需插入按钮，行高会变，列表会跟着跳动。
-func todoRow(c *ui.Context, a *app.App, index int) {
-	p := design.PaletteOf(c)
-	if index < 0 || index >= len(a.Todos) {
-		return
-	}
-	todo := &a.Todos[index]
-	id := todo.ID
+func todoRow(a *app.App, id string) ui.Element {
+	p := design.PaletteOf()
+	hovered := ui.NewSignal(false)
 
-	row := ui.Row(c.Key("todo-row-"+id)).Height(44).Gap(12).
-		AlignItems(ui.Center).Padding(0, 12).Radius(design.RadiusSM)
-	hovered := row.Hovered()
+	row := ui.Row().Key("todo-row-"+id).Style(
+		s.Height(44), s.Gap(12), s.Align(s.Center), s.Padding(0, 12), s.Radius(design.RadiusSM),
+		design.HoverLayer(p.OnSurface),
+	)
+	row.OnHover(func(in bool) { hovered.Set(in) })
 
 	row.Children(func() {
-		cb := design.Checkbox(c, "todo-cb-"+id, &todo.Done, todo.Text)
-		cb.Tooltip(locales.TodoToggle())
-		cb.OnChange(func() {
-			if i := a.TodoIndex(id); i >= 0 {
-				a.SaveTodo(a.Todos[i])
+		ui.Dynamic(func() {
+			todo, ok := a.TodoByID(id)
+			if !ok {
+				return
 			}
+			today := a.Today.Get()
+
+			done := ui.NewSignal(todo.Done)
+			ui.Watch(done.Get, func(v bool, _ bool) {
+				if t, ok := a.TodoByID(id); ok && t.Done != v {
+					t.Done = v
+					a.SaveTodo(t)
+				}
+			})
+			cb := design.Checkbox("todo-cb-"+id, done, todo.Text)
+			cb.Tooltip(locales.TodoToggle())
+
+			color := func() s.Color {
+				if done.Get() {
+					return p.OnSurfaceVariant
+				}
+				return p.OnSurface
+			}
+			ui.Text(todo.Text).Style(
+				s.FontSize(design.FontBody), s.Grow(1), s.SingleLine(true),
+				s.TextColor(color),
+				s.Dynamic(func() s.Attr {
+					if done.Get() {
+						return s.Strikethrough(true)
+					}
+					return s.Attr{}
+				}),
+			)
+
+			if todo.Due != "" {
+				tone := design.ToneNeutral
+				switch todo.DueStateOf(today) {
+				case model.DueOverdue:
+					tone = design.ToneError
+				case model.DueToday:
+					tone = design.TonePrimary
+				case model.DueTomorrow:
+					tone = design.ToneSecondary
+				}
+				if todo.Done {
+					tone = design.ToneNeutral
+				}
+				design.Chip(todo.DueLabel(today), tone)
+			}
+
+			copyBtn := design.IconButton("todo-copy-"+id, locales.TodoCopy(), design.IconCopy, func() {
+				if t, ok := a.TodoByID(id); ok {
+					ui.Current().WriteClipboard(t.Text)
+					a.Toast(locales.CommonCopied(), t.Text)
+				}
+			})
+			hoverOnly(copyBtn, hovered)
+
+			del := design.IconButton("todo-del-"+id, locales.TodoDelete(), design.IconTrash, func() {
+				a.DeleteTodo(id)
+			})
+			hoverOnly(del, hovered)
 		})
-
-		text := ui.Text(c, todo.Text).FontSize(design.FontBody).Grow(1).SingleLine().
-			TextColor(p.OnSurface)
-		if todo.Done {
-			text.TextColor(p.OnSurfaceVariant).Strikethrough()
-		}
-
-		if todo.Due != "" {
-			tone := design.ToneNeutral
-			switch todo.DueStateOf(a.Today) {
-			case model.DueOverdue:
-				tone = design.ToneError
-			case model.DueToday:
-				tone = design.TonePrimary
-			case model.DueTomorrow:
-				tone = design.ToneSecondary
-			}
-			if todo.Done {
-				tone = design.ToneNeutral
-			}
-			design.Chip(c, todo.DueLabel(a.Today), tone)
-		}
-
-		copyBtn := design.IconButton(c, "todo-copy-"+id, locales.TodoCopy(), design.IconCopy, func() {
-			if i := a.TodoIndex(id); i >= 0 {
-				c.WriteClipboard(a.Todos[i].Text)
-				a.Toast(locales.CommonCopied(), a.Todos[i].Text)
-			}
-		})
-		if !hovered {
-			copyBtn.Invisible()
-		}
-
-		del := design.IconButton(c, "todo-del-"+id, locales.TodoDelete(), design.IconTrash, func() {
-			a.DeleteTodo(id)
-		})
-		if !hovered {
-			// 占着位置，但既不画出来也不接收指针。
-			del.Invisible()
-		}
 	})
-	row.Background(design.HoverLayer(row, "hover", p.OnSurface, hovered))
+	return row
 }
 
 // duePicker 是输入行里的「截止日期」按钮与它的弹层。
 //
 // 弹层左边是快捷选项，右边是日历：日历用 Browse 模式，翻月份只移动视图，
 // 只有点具体某一天才会选定日期并关掉弹层——否则翻月会被当成选日期。
-func duePicker(c *ui.Context, a *app.App) {
-	p := design.PaletteOf(c)
-	label := locales.FieldDueDate()
-	if !a.TodoDue.IsZero() {
-		label = locales.TodoDueOn(a.TodoDue.Format(model.ShortDateLayout()))
-	}
+func duePicker(a *app.App) {
+	p := design.PaletteOf()
 
-	anchor := design.OutlinedButton(c, "todo-due", label, design.IconCalendar, a.ToggleDuePicker)
-	if !a.DuePicker {
-		return
+	label := func() string {
+		due := a.TodoDue.Get()
+		if due.IsZero() {
+			return locales.FieldDueDate()
+		}
+		return locales.TodoDueOn(due.Format(model.ShortDateLayout()))
 	}
+	anchor := design.OutlinedButton("todo-due", label, design.IconCalendar, a.ToggleDuePicker)
 
-	ui.Popover(c, anchor, &a.DuePicker, func() {
-		ui.Row(c).Gap(18).Padding(10).Children(func() {
+	ui.Popover(anchor, a.DuePicker, func(panel ui.Element) {
+		ui.Row().Style(s.Gap(18), s.Padding(10)).Children(func() {
 			// 左边：快捷选项
-			ui.Column(c).Width(120).Gap(4).Children(func() {
-				ui.Text(c, locales.FieldDueDate()).FontSize(design.FontCaption).FontWeight(600).
-					TextColor(p.OnSurfaceVariant).Padding(0, 10, 6)
-				design.MenuButton(c, "due-today", locales.DateToday(), func() { a.SetDue(0) })
-				design.MenuButton(c, "due-tomorrow", locales.DateTomorrow(), func() { a.SetDue(1) })
-				design.MenuButton(c, "due-weekend", locales.DateThisWeekend(), a.SetWeekend)
-				design.Divider(c)
-				design.MenuButton(c, "due-clear", locales.CommonClear(), a.ClearDue)
+			ui.Column().Style(s.Width(120), s.Gap(4)).Children(func() {
+				ui.Text(locales.FieldDueDate()).Style(
+					s.FontSize(design.FontCaption), s.FontWeight(600),
+					s.TextColor(p.OnSurfaceVariant), s.Padding(0, 10, 6))
+				design.MenuButton("due-today", locales.DateToday(), func() { a.SetDue(0) })
+				design.MenuButton("due-tomorrow", locales.DateTomorrow(), func() { a.SetDue(1) })
+				design.MenuButton("due-weekend", locales.DateThisWeekend(), a.SetWeekend)
+				design.Divider()
+				design.MenuButton("due-clear", locales.CommonClear(), a.ClearDue)
 			})
 
 			// 右边：日历只驱动 CalView；Browse 让翻月不选日期。
-			cal := ui.Calendar(c.Key("due-calendar"), &a.CalView).
-				Label(locales.FieldDueDate()).Browse()
-			if cal.Changed() {
-				a.TodoDue = a.CalView
-				a.DuePicker = false
-				a.FocusInput = true
-			}
+			cal := ui.Calendar(a.CalView).Browse()
+			cal.OnChoose(func(day time.Time) {
+				a.TodoDue.Set(day)
+				a.DuePicker.Set(false)
+				a.FocusInput.Set(true)
+			})
+			cal.Label(locales.FieldDueDate()).Key("due-calendar")
 		})
 	})
+}
+
+// hoverOnly 让按钮平时隐形、鼠标移到所在行时才出现，但一直占着位置。
+func hoverOnly(el ui.Element, hovered *ui.Signal[bool]) {
+	el.Style(s.Opacity(func() float32 {
+		if hovered.Get() {
+			return 1
+		}
+		return 0
+	}))
+	el.IgnoreInput(func() bool { return !hovered.Get() })
 }
