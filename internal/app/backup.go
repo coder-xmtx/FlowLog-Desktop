@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 	"flowlog-desktop/internal/store"
 )
 
@@ -24,7 +24,8 @@ func (a *App) BackupDir() string {
 // 每天只在第一次启动时备份：如果 backups/ 里已经有今天的文件就直接跳过。
 // 失败只弹一条错误提示，不打断启动；成功时不打扰用户。
 func (a *App) AutoBackup() {
-	if !a.Settings.AutoBackup {
+	st := a.Settings.Peek()
+	if !st.AutoBackup {
 		return
 	}
 	dir := a.BackupDir()
@@ -32,36 +33,47 @@ func (a *App) AutoBackup() {
 	if !store.BackupDue(dir, now) {
 		return
 	}
-	if _, err := a.Store.AutoBackup(dir, a.Settings.BackupKeep, now); err != nil {
-		a.ToastError("自动备份失败", err.Error())
+	if _, err := a.Store.AutoBackup(dir, st.BackupKeep, now); err != nil {
+		a.ToastError(locales.BackupAutoFailed(), err.Error())
 	}
+	a.bumpBackupSeq()
 }
 
 // BackupNow 立即备份一次，并把结果告诉用户。
 //
 // 从按钮触发，写文件放在 goroutine 里，完成后回到主线程弹提示。
 func (a *App) BackupNow() {
+	st := a.Settings.Peek()
 	go func() {
-		path, err := a.Store.AutoBackup(a.BackupDir(), a.Settings.BackupKeep, time.Now())
+		path, err := a.Store.AutoBackup(a.BackupDir(), st.BackupKeep, time.Now())
 		if err != nil {
-			a.Post(func() { a.ToastError("备份失败", err.Error()) })
+			a.Post(func() { a.ToastError(locales.BackupFailed(), err.Error()) })
 			return
 		}
 		name := filepath.Base(path)
-		a.Post(func() { a.Toast("已备份", name) })
+		a.Post(func() {
+			a.bumpBackupSeq()
+			a.Toast(locales.CommonBackedUp(), name)
+		})
 	}()
+}
+
+// bumpBackupSeq 通知设置页：备份目录里的内容变了，状态文字该重算。
+func (a *App) bumpBackupSeq() {
+	a.BackupSeq.Set(a.BackupSeq.Peek() + 1)
 }
 
 // BackupStatus 描述最近一份备份，给设置页显示。
 //
 // 返回两段文字：第一段是「上次备份 …」，第二段是备份目录的绝对路径。
+// 它会读磁盘，调用方应当把它放进随 BackupSeq 重算的记忆值里。
 func (a *App) BackupStatus() (line, dir string) {
 	dir = a.BackupDir()
 	info, ok := store.LatestBackup(dir)
 	if !ok {
-		return lang.T("还没有备份过"), dir
+		return locales.BackupNeverDone(), dir
 	}
-	return lang.Format("上次备份 %s · %s", info.ModTime.Format(model.ShortDateTimeLayout()), FormatSize(info.Size)), dir
+	return locales.BackupLastBackup(info.ModTime.Format(model.ShortDateTimeLayout()), FormatSize(info.Size)), dir
 }
 
 // FormatSize 把字节数写成人类可读的大小。

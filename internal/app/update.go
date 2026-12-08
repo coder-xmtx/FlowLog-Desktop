@@ -3,8 +3,9 @@ package app
 import (
 	"context"
 	"errors"
-	"flowlog-desktop/internal/lang"
 	"time"
+
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo"
 )
@@ -30,12 +31,11 @@ func (a *App) CheckForUpdatesLater() {
 //
 // 参数 manual 为 true 时把结果也反馈到界面上（发现新版本、已是最新、失败原因）。
 func (a *App) CheckUpdates(manual bool) {
-	if a.Update.Checking {
+	if a.Update.Checking.Peek() {
 		return
 	}
-	a.Update.Checking = true
-	a.Update.Err = ""
-	a.Redraw()
+	a.Update.Checking.Set(true)
+	a.Update.Err.Set("")
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -43,18 +43,18 @@ func (a *App) CheckUpdates(manual bool) {
 
 		up, err := mygo.Updater.Check(ctx)
 		apply := func() {
-			a.Update.Checking = false
+			a.Update.Checking.Set(false)
 			switch {
 			case err != nil && manual:
-				a.Update.Err = UpdateErrText(err)
+				a.Update.Err.Set(UpdateErrText(err))
 			case up == nil && manual:
-				a.Toast(lang.T("已是最新版本"), lang.Format("当前版本 v%s", Version))
+				a.Toast(locales.UpdateLatest(), locales.UpdateCurrentVersion(Version))
 			case up != nil:
-				a.Update.Version = up.Version
-				a.Update.Notes = up.Notes
+				a.Update.Version.Set(up.Version)
+				a.Update.Notes.Set(up.Notes)
 				a.Update.available = up
 				if manual {
-					a.Toast("发现新版本", "v"+up.Version)
+					a.Toast(locales.UpdateNewVersion(), "v"+up.Version)
 				}
 			}
 		}
@@ -65,12 +65,11 @@ func (a *App) CheckUpdates(manual bool) {
 // InstallUpdate 下载并安装待安装的更新，完成后重启应用。
 func (a *App) InstallUpdate() {
 	up := a.Update.available
-	if up == nil || a.Update.Installing {
+	if up == nil || a.Update.Installing.Peek() {
 		return
 	}
-	a.Update.Installing = true
-	a.Update.Progress = 0
-	a.Redraw()
+	a.Update.Installing.Set(true)
+	a.Update.Progress.Set(0)
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
@@ -86,14 +85,14 @@ func (a *App) InstallUpdate() {
 				return
 			}
 			last = pct
-			a.Post(func() { a.Update.Progress = float64(pct) / 100 })
+			a.Post(func() { a.Update.Progress.Set(float64(pct) / 100) })
 		})
 
 		a.Post(func() {
-			a.Update.Installing = false
+			a.Update.Installing.Set(false)
 			if err != nil {
-				a.Update.Err = err.Error()
-				a.ToastError("更新失败", err.Error())
+				a.Update.Err.Set(err.Error())
+				a.ToastError(locales.UpdateFailed(), err.Error())
 				return
 			}
 			// Relaunch 要在主线程上做。
@@ -108,9 +107,9 @@ func UpdateErrText(err error) string {
 	case err == nil:
 		return ""
 	case errors.Is(err, mygo.ErrUpdatesDisabled):
-		return "当前构建不支持自动更新"
+		return locales.UpdateNotSupportedBuild()
 	case errors.Is(err, context.DeadlineExceeded):
-		return "连接 Github 更新服务器超时，请检查网络环境，或需要使用梯子"
+		return locales.UpdateGithubTimeout()
 	}
-	return lang.Format("检查更新失败：%v", err)
+	return locales.UpdateCheckFailed(err.Error())
 }

@@ -2,9 +2,11 @@ package model
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
-	"flowlog-desktop/internal/lang"
+	"flowlog-desktop/internal/shared/lang"
+	"flowlog-desktop/internal/shared/lang/locales"
 )
 
 // 日期与时间的显示：中文用「11 月 13 日」这种写法，英文用 "Nov 13"。
@@ -71,11 +73,11 @@ func RelativeDay(s string) string {
 	diff := int(today.Sub(time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.Local)).Hours() / 24)
 	switch diff {
 	case 0:
-		return lang.T("今天")
+		return locales.DateToday()
 	case 1:
-		return lang.T("昨天")
+		return locales.DateYesterday()
 	case 2:
-		return lang.T("前天")
+		return locales.DateDayBeforeYesterday()
 	}
 	return ""
 }
@@ -83,4 +85,9 @@ func RelativeDay(s string) string {
 // DayLabel 是月历里一天的读屏文字：「11 月 13 日」或 "Nov 13"。
 func DayLabel(year int, month time.Month, day int) string {
 	return DisplayDate(time.Date(year, month, day, 0, 0, 0, 0, time.Local).Format(DateLayout))
+}
+
+// TopicLine 把章、节拼成一行面包屑文本。
+func TopicLine(e Entry) string {
+	return strings.Join(e.TopicParts(), "  >>  ")
 }

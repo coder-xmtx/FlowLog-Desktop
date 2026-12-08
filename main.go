@@ -26,13 +26,13 @@ var changelog string
 
 // main 是程序入口：声明语言、打开数据库、开窗口，最后等事件循环退出。
 func main() {
-	// 界面只有中文：声明语言后，日期、数字等内置控件也使用中文格式。
+	// 设置界面语言
 	mygo.App.SetLanguages("zh-Hans", "en")
 
 	var db *store.Store
 
 	mygo.App.WhenReady(func() {
-		// 1. 打开数据库（必要时建表或升级），读出全部数据与设置。
+		// 1. 打开数据库（必要时建表或升级），读出全部数据与设置
 		dir, err := dataDir()
 		if err != nil {
 			log.Fatal(err)
@@ -49,25 +49,25 @@ func main() {
 		}
 		a.SetReleaseNotes(changelog)
 
-		// 2. 开窗口。原生渲染：没有 webview，也没有前端构建。
+		// 2. 开窗口
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     "流记 · FlowLog",
 			Width:     1200,
 			Height:    820,
 			MinWidth:  880,
 			MinHeight: 560,
-			// 记住窗口位置与大小（由 MyGo 存在用户数据目录里）。
+			// 记住窗口位置与大小
 			StateKey: "main",
-			// 自绘标题栏：去掉系统标题栏与按钮，由界面的 titleBar 补上。
+			// 自绘标题栏：去掉系统标题栏与按钮，由界面的 titleBar 补上
 			TitleBarStyle:     mygo.TitleBarHidden,
 			TitleBarHeight:    38,
 			HideWindowButtons: true,
-			Content:           ui.View(func(c *ui.Context) { view.Root(c, a) }),
+			Content:           ui.View(func() { view.Root(a) }),
 		})
 		a.SetWindow(win)
 		a.Start()
 
-		setMenu()
+		closeDefaultMenu()
 	})
 
 	if err := mygo.App.Run(); err != nil {
@@ -78,13 +78,13 @@ func main() {
 	}
 }
 
-// setMenu 去掉窗口内的菜单栏。
+// closeDefaultMenu 去掉窗口内的菜单栏
 //
 // 应用自己的动作都在界面里（侧边栏与设置页），快捷键由 ui.Context.Shortcut
 // 处理，所以 Windows / Linux 上不需要菜单。macOS 的系统菜单栏无法去掉，
 // 保留「应用 / 编辑 / 窗口」三个标准菜单即可：输入框的复制粘贴、
 // ⌘Q 退出都靠它们。
-func setMenu() {
+func closeDefaultMenu() {
 	if runtime.GOOS != "darwin" {
 		mygo.App.SetMenu(nil)
 		return

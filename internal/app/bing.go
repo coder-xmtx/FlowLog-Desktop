@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,21 +14,16 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
-// bingEndpoint 是必应每日一图的第三方接口（bing.biturl.top）。
-//
-// 返回 JSON：start_date / end_date / url / copyright / copyright_link。
-// 图片本身在 url 指向的 www.bing.com JPEG 上。
-//
-// 加一个随机的 _ 参数，避开接口与 CDN 的缓存：0 点刚过时缓存里可能还是
-// 前一天的图，直接读缓存就会把旧图当成新图。
+// Bing 每日一图接口
 const bingEndpoint = "https://bing.biturl.top/?resolution=1920&format=json&index=0&mkt=zh-CN"
 
-// bingMeta 是接口返回的字段。
+// bingMeta 是接口返回的字段
 type bingMeta struct {
 	StartDate     string `json:"start_date"`
 	EndDate       string `json:"end_date"`
@@ -36,15 +32,14 @@ type bingMeta struct {
 	CopyrightLink string `json:"copyright_link"`
 }
 
-// imageDay 是图片所属日期的本地日期字符串（2006-01-02）。
-//
-// 接口的 end_date 是 "20261120" 这样的格式；解析失败时退回今天。
+// imageDay 是图片所属日期的本地日期字符串（2006-01-02）
 func (m bingMeta) imageDay() string {
 	if len(m.EndDate) == 8 {
 		if t, err := time.Parse("20060102", m.EndDate); err == nil {
 			return t.Format(model.DateLayout)
 		}
 	}
+	// 解析失败，返回今天
 	return model.Today()
 }
 
@@ -61,18 +56,20 @@ const (
 func (a *App) LoadBackground() {
 	day := model.Today()
 	if bmp, credit, ok := cachedBackground(day); ok {
-		a.BG, a.BGCopyright = bmp, credit
+		a.BG.Set(bmp)
+		a.BGCopyright.Set(credit)
 		return
 	}
 	// 先显示最近一张缓存，避免一片空白；新图到了再替换。
 	if bmp, credit, ok := latestCachedBackground(); ok {
-		a.BG, a.BGCopyright = bmp, credit
+		a.BG.Set(bmp)
+		a.BGCopyright.Set(credit)
 	}
-	a.BGLoading = true
+	a.BGLoading.Set(true)
 	go a.fetchBackgroundLoop()
 }
 
-// fetchBackgroundLoop 拉取今天的图；必应还没换图时隔一会儿再试。
+// fetchBackgroundLoop 拉取今天的图；必应还没换图时隔一会儿再试
 func (a *App) fetchBackgroundLoop() {
 	for attempt := 0; attempt <= bgRetryLimit; attempt++ {
 		bmp, credit, day, err := fetchBingImage()
@@ -90,11 +87,12 @@ func (a *App) fetchBackgroundLoop() {
 // publishBackground 回到主线程写入背景（失败则保留原有图片）。
 func (a *App) publishBackground(bmp *ui.Bitmap, credit, day string, err error) {
 	apply := func() {
-		a.BGLoading = false
+		a.BGLoading.Set(false)
 		if err != nil || bmp == nil {
 			return
 		}
-		a.BG, a.BGCopyright = bmp, credit
+		a.BG.Set(bmp)
+		a.BGCopyright.Set(credit)
 		a.BGDay = day
 	}
 	if a.Win != nil {
@@ -104,7 +102,7 @@ func (a *App) publishBackground(bmp *ui.Bitmap, credit, day string, err error) {
 	apply()
 }
 
-// fetchBingImage 取元数据、下载图片、解码并写缓存，同时返回图片所属日期。
+// fetchBingImage 取元数据、下载图片、解码并写缓存，同时返回图片所属日期
 func fetchBingImage() (*ui.Bitmap, string, string, error) {
 	client := &http.Client{Timeout: 20 * time.Second}
 
@@ -161,25 +159,26 @@ func getBingMeta(client *http.Client) (bingMeta, error) {
 		return meta, fmt.Errorf("解析必应接口: %w", err)
 	}
 	if meta.URL == "" {
-		return meta, fmt.Errorf("必应接口没有返回图片地址")
+		return meta, errors.New(locales.BgBingNoImage())
 	}
 	return meta, nil
 }
 
-// backgroundCacheDir 返回背景图缓存目录（用户缓存目录下的 FlowLog/background）。
+// backgroundCacheDir 返回背景图缓存目录：用户配置目录（Windows 上是
+// Roaming）下的 FlowLog/background，和数据放在同一棵树里，不占用 Local。
 func backgroundCacheDir() (string, error) {
-	base, err := mygo.App.Path(mygo.PathCache)
+	base, err := mygo.App.Path(mygo.PathAppData)
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(base, "background")
+	dir := filepath.Join(base, "FlowLog", "background")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
 	return dir, nil
 }
 
-// cachedBackground 读某一天缓存下来的图片与署名。
+// cachedBackground 读某一天缓存下来的图片与署名
 func cachedBackground(day string) (*ui.Bitmap, string, bool) {
 	data, credit, ok := readCachedImage(day)
 	if !ok {

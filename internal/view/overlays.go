@@ -1,78 +1,97 @@
 package view
 
 import (
-	"strings"
-
 	"flowlog-desktop/internal/app"
-	design "flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/components"
+	"flowlog-desktop/internal/shared/design"
+	"flowlog-desktop/internal/shared/lang/locales"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // ConfirmDialog 是全局的确认框：删除记录、恢复备份都用它。
-func ConfirmDialog(c *ui.Context, a *app.App) {
-	if !a.Confirm.Open {
-		return
-	}
-	st := &a.Confirm
-	design.Confirm(c, &st.Open, st.Title, st.Message, st.Yes, st.YesFunc)
+func ConfirmDialog(a *app.App) {
+	p := design.PaletteOf()
+	components.Dialog(a.Confirm.Open, func() {
+		ui.Text(a.Confirm.Title).Style(
+			s.FontSize(design.FontHeading), s.FontWeight(600), s.TextColor(p.OnSurface))
+		ui.Text(a.Confirm.Message).Style(
+			s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.55))
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 0, 0)).Children(func() {
+			ui.Spacer()
+			components.TextButton("confirm-cancel", locales.CommonCancel(), func() {
+				a.Confirm.Open.Set(false)
+			})
+			components.FilledButton("confirm-yes", a.Confirm.Yes, nil, func() {
+				a.Confirm.Open.Set(false)
+				if f := a.Confirm.YesFunc; f != nil {
+					f()
+				}
+			})
+		})
+	})
 }
 
 // OnboardingDialog 是首次启动时询问称呼的弹窗。
 //
 // 用户关掉它（Esc / 点外面）也算完成引导：设置里随时能改。
-func OnboardingDialog(c *ui.Context, a *app.App) {
-	if !a.Onboarding.Open {
-		// 引导已被关掉：标记完成，下次不再打扰。
-		if !a.Settings.Onboarded {
-			a.Settings.Onboarded = true
+func OnboardingDialog(a *app.App) {
+	ui.Watch(func() bool { return a.Onboarding.Open.Get() }, func(open bool, _ bool) {
+		if open {
+			return
+		}
+		st := a.Settings.Peek()
+		if !st.Onboarded {
+			st.Onboarded = true
+			a.Settings.Set(st)
 			a.SaveSettings()
 		}
-		return
-	}
+	})
 
-	p := design.PaletteOf(c)
-	design.Dialog(c, &a.Onboarding.Open, func() {
-		ui.Column(c).Width(420).Gap(16).Children(func() {
-			ui.Column(c).Gap(6).Children(func() {
-				design.Text(c, "先认识一下").FontSize(design.FontHero).FontWeight(600).
-					TextColor(p.OnSurface)
-				design.Text(c, "留下一个称呼，首页会用它问候你，之后可以在设置里修改").
-					FontSize(design.FontBody).TextColor(p.OnSurfaceVariant).LineHeight(1.6)
+	ui.Show(func() bool { return a.Onboarding.Open.Get() }, func() {
+		onboardingDialog(a)
+	})
+}
+
+// onboardingDialog 是引导弹窗本身。
+func onboardingDialog(a *app.App) {
+	p := design.PaletteOf()
+	ob := &a.Onboarding
+
+	components.Dialog(ob.Open, func() {
+		ui.Column().Style(s.Width(420), s.Gap(16)).Children(func() {
+			ui.Column().Style(s.Gap(6)).Children(func() {
+				ui.Text(locales.HomeLetGetAcquainted()).Style(
+					s.FontSize(design.FontHero), s.FontWeight(600), s.TextColor(p.OnSurface))
+				ui.Text(locales.HomeDisplayNameHint()).Style(
+					s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.6))
 			})
 
-			ui.Field(c, "称呼", func() {
-				in := ui.TextInput(c.Key("onboarding-name"), &a.Onboarding.Name).
-					Label("称呼").AutoFocus().MaxLength(24).
-					Placeholder("例如：小明")
-				if a.Onboarding.Focus {
-					// 校验失败后把焦点送回输入框，用户可以直接接着打字。
-					in.Focus()
-					a.Onboarding.Focus = false
-				}
+			ui.Field(locales.FieldDisplayName(), func() {
+				in := ui.TextInput(ob.Name).
+					MaxLength(24).
+					Placeholder(locales.HomeNameExample())
+				in.OnSubmit(func() { a.FinishOnboarding() })
+				el := in.Label(locales.FieldDisplayName()).Key("onboarding-name").AutoFocus()
+				// 校验失败后把焦点送回输入框，用户可以直接接着打字。
+				ui.Watch(func() string { return ob.Err.Get() }, func(v, _ string) {
+					if v != "" && el.Valid() {
+						el.Focus()
+					}
+				})
 			})
 
-			if a.Onboarding.Err != "" {
-				design.Text(c, a.Onboarding.Err).FontSize(design.FontSmall).TextColor(p.Error)
-			}
+			ui.Show(func() bool { return ob.Err.Get() != "" }, func() {
+				ui.Text(func() string { return ob.Err.Get() }).Style(
+					s.FontSize(design.FontSmall), s.TextColor(p.Error))
+			})
 
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				design.TextButton(c, "onboarding-skip", "跳过", a.SkipOnboarding)
-				ui.Spacer(c)
-				design.FilledButton(c, "onboarding-start", "开始使用", nil, a.FinishOnboarding)
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				components.TextButton("onboarding-skip", locales.CommonSkip(), a.SkipOnboarding)
+				ui.Spacer()
+				components.FilledButton("onboarding-start", locales.HomeGetStarted(), nil, a.FinishOnboarding)
 			})
 		})
 	})
-
-	if a.Onboarding.Open && c.Shortcut(0, ui.KeyEnter) {
-		a.FinishOnboarding()
-	}
-}
-
-// joinNames 把文件名列表拼成一行提示。
-func joinNames(names []string) string {
-	if len(names) > 3 {
-		return strings.Join(names[:3], "、") + " 等"
-	}
-	return strings.Join(names, "、")
 }

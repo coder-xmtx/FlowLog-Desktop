@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/lang"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/lang/locales"
 )
 
 // 待办的动作：添加、勾选、删除、清除已完成与截止日期。
@@ -18,14 +18,16 @@ import (
 // 返回是否写入成功；失败时会弹一条错误提示。
 func (a *App) SaveTodo(todo model.Todo) bool {
 	if err := a.Store.SaveTodo(todo); err != nil {
-		a.ToastError(lang.T("保存待办失败"), err.Error())
+		a.ToastError(locales.TodoSaveFailed(), err.Error())
 		return false
 	}
+	todos := a.Todos.Peek()
 	if i := a.TodoIndex(todo.ID); i >= 0 {
-		a.Todos[i] = todo
+		todos[i] = todo
 	} else {
-		a.Todos = append(a.Todos, todo)
+		todos = append(todos, todo)
 	}
+	a.Todos.Set(todos)
 	a.SortTodos()
 	return true
 }
@@ -33,22 +35,34 @@ func (a *App) SaveTodo(todo model.Todo) bool {
 // DeleteTodoRow 从数据库与内存里删掉一条待办。
 func (a *App) DeleteTodoRow(id string) bool {
 	if err := a.Store.DeleteTodo(id); err != nil {
-		a.ToastError(lang.T("删除待办失败"), err.Error())
+		a.ToastError(locales.TodoDeleteFailed(), err.Error())
 		return false
 	}
-	for i := range a.Todos {
-		if a.Todos[i].ID == id {
-			a.Todos = append(a.Todos[:i], a.Todos[i+1:]...)
+	todos := a.Todos.Peek()
+	for i := range todos {
+		if todos[i].ID == id {
+			a.Todos.Set(append(todos[:i:i], todos[i+1:]...))
 			return true
 		}
 	}
 	return true
 }
 
+// TodoByID 返回一条待办，并跟随数据变化（给界面用）。
+func (a *App) TodoByID(id string) (model.Todo, bool) {
+	for _, t := range a.Todos.Get() {
+		if t.ID == id {
+			return t, true
+		}
+	}
+	return model.Todo{}, false
+}
+
 // TodoIndex 返回某条待办在 Todos 里的下标。
 func (a *App) TodoIndex(id string) int {
-	for i := range a.Todos {
-		if a.Todos[i].ID == id {
+	todos := a.Todos.Peek()
+	for i := range todos {
+		if todos[i].ID == id {
 			return i
 		}
 	}
@@ -57,8 +71,9 @@ func (a *App) TodoIndex(id string) int {
 
 // SortTodos 保持与数据库一致的顺序：未完成在前，按截止日期与创建时间。
 func (a *App) SortTodos() {
-	sort.SliceStable(a.Todos, func(i, j int) bool {
-		x, y := a.Todos[i], a.Todos[j]
+	todos := a.Todos.Peek()
+	sort.SliceStable(todos, func(i, j int) bool {
+		x, y := todos[i], todos[j]
 		if x.Done != y.Done {
 			return !x.Done
 		}
@@ -73,72 +88,76 @@ func (a *App) SortTodos() {
 		}
 		return x.Created > y.Created
 	})
+	a.Todos.Set(todos)
 }
 
-// TodoRows 按当前筛选算出要显示的待办下标。
+// VisibleTodos 按当前筛选返回要显示的待办。
 //
-// 结果同时写回 Visible，供列表的稳定 Key 使用。
-func (a *App) TodoRows() []int {
-	a.Visible = a.Visible[:0]
-	for i := range a.Todos {
-		switch a.TodoFilter {
+// 在绑定或记忆值里调用：它读 Todos 与 TodoFilter，会跟着两者变。
+func (a *App) VisibleTodos() []model.Todo {
+	filter := a.TodoFilter.Get()
+	todos := a.Todos.Get()
+	out := make([]model.Todo, 0, len(todos))
+	for _, todo := range todos {
+		switch filter {
 		case 1:
-			if a.Todos[i].Done {
+			if todo.Done {
 				continue
 			}
 		case 2:
-			if !a.Todos[i].Done {
+			if !todo.Done {
 				continue
 			}
 		}
-		a.Visible = append(a.Visible, i)
+		out = append(out, todo)
 	}
-	return a.Visible
+	return out
 }
 
 // SetDue 把新待办的截止日期设为今天之后 n 天，并关闭弹层。
 func (a *App) SetDue(n int) {
-	a.TodoDue = model.MustDate(model.DayAfter(a.Today, n))
-	a.DuePicker = false
-	a.FocusInput = true
+	a.TodoDue.Set(model.MustDate(model.DayAfter(a.Today.Peek(), n)))
+	a.DuePicker.Set(false)
+	a.FocusInput.Set(true)
 }
 
 // SetWeekend 把截止日期设为本周日（已经是周日就今天）。
 func (a *App) SetWeekend() {
-	now := model.MustDate(a.Today)
+	now := model.MustDate(a.Today.Peek())
 	offset := (7 - int(now.Weekday())) % 7
-	a.TodoDue = now.AddDate(0, 0, offset)
-	a.DuePicker = false
-	a.FocusInput = true
+	a.TodoDue.Set(now.AddDate(0, 0, offset))
+	a.DuePicker.Set(false)
+	a.FocusInput.Set(true)
 }
 
 // ClearDue 清掉新待办的截止日期。
 func (a *App) ClearDue() {
-	a.TodoDue = time.Time{}
-	a.DuePicker = false
-	a.FocusInput = true
+	a.TodoDue.Set(time.Time{})
+	a.DuePicker.Set(false)
+	a.FocusInput.Set(true)
 }
 
 // AddTodo 把输入框里的内容加成一条待办。
 func (a *App) AddTodo() {
-	text := strings.TrimSpace(a.TodoDraft)
+	text := strings.TrimSpace(a.TodoDraft.Peek())
 	if text == "" {
 		return
 	}
 	todo := model.Todo{
 		ID:      model.NewID(),
 		Text:    text,
-		Created: a.Today,
+		Created: a.Today.Peek(),
 		At:      time.Now().Format("15:04"),
 	}
-	if !a.TodoDue.IsZero() {
-		todo.Due = a.TodoDue.Format(model.DateLayout)
+	if due := a.TodoDue.Peek(); !due.IsZero() {
+		todo.Due = due.Format(model.DateLayout)
 	}
 	if !a.SaveTodo(todo) {
 		return
 	}
-	a.TodoDraft = ""
-	a.TodoDue = time.Time{}
+	a.TodoDraft.Set("")
+	a.TodoDue.Set(time.Time{})
+	a.FocusInput.Set(true)
 }
 
 // DeleteTodo 删除一条待办，并给一次撤销的机会。
@@ -147,11 +166,11 @@ func (a *App) DeleteTodo(id string) {
 	if idx < 0 {
 		return
 	}
-	backup := a.Todos[idx]
+	backup := a.Todos.Peek()[idx]
 	if !a.DeleteTodoRow(id) {
 		return
 	}
-	a.ToastUndo(lang.Format("已删除「%s」", backup.Text), lang.T("撤销"), func() {
+	a.ToastUndo(locales.ToastDeleted(backup.Text), locales.CommonUndo(), func() {
 		a.SaveTodo(backup)
 	})
 }
@@ -159,8 +178,8 @@ func (a *App) DeleteTodo(id string) {
 // ClearDone 移除已完成的待办，并给一次撤销的机会。
 func (a *App) ClearDone() {
 	var backup []model.Todo
-	kept := make([]model.Todo, 0, len(a.Todos))
-	for _, todo := range a.Todos {
+	kept := make([]model.Todo, 0, len(a.Todos.Peek()))
+	for _, todo := range a.Todos.Peek() {
 		if todo.Done {
 			backup = append(backup, todo)
 			continue
@@ -175,8 +194,8 @@ func (a *App) ClearDone() {
 			return
 		}
 	}
-	a.Todos = kept
-	a.ToastUndo(lang.Format("已清除 %d 条已完成", len(backup)), lang.T("撤销"), func() {
+	a.Todos.Set(kept)
+	a.ToastUndo(locales.TodoClearedCompleted(len(backup)), locales.CommonUndo(), func() {
 		for _, todo := range backup {
 			a.SaveTodo(todo)
 		}
@@ -185,13 +204,14 @@ func (a *App) ClearDone() {
 
 // ToggleDuePicker 打开或关闭截止日期弹层，并把日历游标对到已选日期。
 func (a *App) ToggleDuePicker() {
-	a.DuePicker = !a.DuePicker
-	if !a.DuePicker {
+	open := !a.DuePicker.Peek()
+	a.DuePicker.Set(open)
+	if !open {
 		return
 	}
-	if a.TodoDue.IsZero() {
-		a.CalView = model.MustDate(a.Today)
+	if due := a.TodoDue.Peek(); due.IsZero() {
+		a.CalView.Set(model.MustDate(a.Today.Peek()))
 	} else {
-		a.CalView = a.TodoDue
+		a.CalView.Set(due)
 	}
 }

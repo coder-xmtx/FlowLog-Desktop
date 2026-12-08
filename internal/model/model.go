@@ -8,10 +8,12 @@ package model
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"flowlog-desktop/internal/lang"
 	"fmt"
 	"strings"
 	"time"
+
+	"flowlog-desktop/internal/shared/lang"
+	"flowlog-desktop/internal/shared/lang/locales"
 )
 
 // DateLayout 是日期在主键、文件名与界面里的统一格式。
@@ -98,11 +100,11 @@ func (t Todo) DueStateOf(today string) DueState {
 func (t Todo) DueLabel(today string) string {
 	switch t.DueStateOf(today) {
 	case DueOverdue:
-		return lang.Format("已过期 · %s", DisplayDate(t.Due))
+		return locales.TodoOverdueWith(DisplayDate(t.Due))
 	case DueToday:
-		return "今天到期"
+		return locales.TodoDueToday()
 	case DueTomorrow:
-		return "明天到期"
+		return locales.TodoDueTomorrow()
 	case DueLater:
 		return DisplayDate(t.Due)
 	}
@@ -245,7 +247,7 @@ func Weekday(t time.Time) string {
 	if lang.IsEnglish() {
 		return enWeekdays[int(t.Weekday())]
 	}
-	return [...]string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"}[int(t.Weekday())]
+	return [...]string{locales.WeekdaySun(), locales.WeekdayMon(), locales.WeekdayTue(), locales.WeekdayWed(), locales.WeekdayThu(), locales.WeekdayFri(), locales.WeekdaySat()}[int(t.Weekday())]
 }
 
 // WeekdayShort 返回「周四」，英文为 "Thu"。

@@ -6,12 +6,13 @@ import (
 	"strings"
 	"sync"
 
+	"flowlog-desktop/internal/shared/lang/locales"
 	"flowlog-desktop/resources"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// 关于这一份应用的自述。想换成自己的，改这里就够了。
+// 应用自述
 const (
 	// Version 与项目根目录 mygo.json 的 version 保持一致。
 	Version    = "0.6.1"
@@ -24,7 +25,7 @@ const (
 	UpdateHost = "GitHub Releases"
 )
 
-// CmdName 是平台上的快捷键修饰键写法，用于界面上的提示文字。
+// CmdName 是平台上的快捷键修饰键写法，用于界面上的提示文字
 var CmdName = func() string {
 	if runtime.GOOS == "darwin" {
 		return "⌘"
@@ -32,7 +33,7 @@ var CmdName = func() string {
 	return "Ctrl"
 }()
 
-// iconOnce 让应用图标只在第一次用到时解码一次。
+// iconOnce 让应用图标只在第一次用到时解码一次
 var iconOnce = sync.OnceValue(func() *ui.Bitmap {
 	bmp, err := ui.DecodeBitmap(resources.Icon)
 	if err != nil {
@@ -58,12 +59,12 @@ func MyGoVersion() string {
 	return ""
 }
 
-// MyGoVersionText 返回可展示的 MyGo 版本。
+// MyGoVersionText 返回可展示的 MyGo 版本
 func MyGoVersionText() string {
 	if v := MyGoVersion(); v != "" && v != "(devel)" {
 		return v
 	}
-	return "本地构建"
+	return locales.UpdateLocalBuild()
 }
 
 // GoVersion 返回编译这个程序用的 Go 版本。
@@ -71,7 +72,7 @@ func GoVersion() string {
 	return strings.TrimPrefix(runtime.Version(), "go")
 }
 
-// PlatformName 返回当前平台的中文名。
+// PlatformName 返回当前平台的中文名
 func PlatformName() string {
 	switch runtime.GOOS {
 	case "windows":
