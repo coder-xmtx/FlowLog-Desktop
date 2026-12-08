@@ -6,6 +6,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -26,7 +27,7 @@ func Study(a *app.App) {
 		}, func() {
 			subjectSelect(a)
 			searchField(a)
-			design.FilledButton("study-add", locales.StudyWrite(), design.IconPlus, func() {
+			design.FilledButton("study-add", locales.StudyWrite(), icon.Plus, func() {
 				a.OpenEditor(a.Today.Peek(), "")
 			})
 		})
@@ -37,10 +38,10 @@ func Study(a *app.App) {
 		ui.ScrollView().Style(s.Grow(1), s.Padding(2, 32, 26), s.Gap(16)).Children(func() {
 			ui.Show(func() bool { return len(rows.Get()) == 0 }, func() {
 				ui.Show(func() bool { return a.HasFilter() }, func() {
-					design.EmptyState(design.IconSearch, locales.StudyNoMatching(),
+					design.EmptyState(icon.Search, locales.StudyNoMatching(),
 						locales.StudyTryDifferentKeyword(), locales.StudyClearFilters(), a.ClearFilters)
 				}, func() {
-					design.EmptyState(design.IconBook, locales.StudyNoEntries(),
+					design.EmptyState(icon.Book, locales.StudyNoEntries(),
 						locales.StudyRecordHint(), locales.StudyWriteToday(), func() {
 							a.OpenEditor(a.Today.Peek(), "")
 						})
@@ -162,7 +163,7 @@ func dayCard(a *app.App, date string) ui.Element {
 					}
 					ui.Spacer()
 					// 删除整天：悬停在卡片上时浮现。
-					design.IconButton("del-"+date, locales.StudyDeleteDayEntries(), design.IconTrash, func() {
+					design.IconButton("del-"+date, locales.StudyDeleteDayEntries(), icon.Trash, func() {
 						a.AskDeleteDay(date)
 					})
 				})
@@ -204,7 +205,7 @@ func entryBlock(a *app.App, date string, e model.Entry, q string) {
 
 			if e.Minutes > 0 {
 				ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
-					ui.Icon(design.IconClock).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
+					ui.Icon(icon.Clock).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 					ui.Text(design.FormatMinutes(e.Minutes)).Style(
 						s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 				})
@@ -213,7 +214,7 @@ func entryBlock(a *app.App, date string, e model.Entry, q string) {
 				ui.Text(e.At).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 			}
 
-			design.IconButton("edit-entry-"+e.ID, locales.StudyEditEntry(), design.IconPen, func() {
+			design.IconButton("edit-entry-"+e.ID, locales.StudyEditEntry(), icon.Pen, func() {
 				a.OpenEditor(date, e.ID)
 			})
 		})

@@ -5,6 +5,7 @@ import (
 
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -37,13 +38,13 @@ func titleBar(a *app.App) ui.Element {
 			clock()
 		})
 
-		windowButton("win-min", locales.CommonMinimize(), design.IconMinus, false, a.MinimizeWindow)
+		windowButton("win-min", locales.CommonMinimize(), icon.Minus, false, a.MinimizeWindow)
 
-		icon := func() *ui.SVG {
+		icon_now := func() *ui.SVG {
 			if a.Maximized.Get() {
-				return design.IconRestore
+				return icon.Restore
 			}
-			return design.IconSquare
+			return icon.Square
 		}
 		tip := func() string {
 			if a.Maximized.Get() {
@@ -51,9 +52,9 @@ func titleBar(a *app.App) ui.Element {
 			}
 			return locales.CommonMaximize()
 		}
-		windowButtonDynamic("win-max", tip, icon, false, a.ToggleMaximizeWindow)
+		windowButtonDynamic("win-max", tip, icon_now, false, a.ToggleMaximizeWindow)
 
-		windowButton("win-close", locales.CommonClose(), design.IconClose, true, a.CloseWindow)
+		windowButton("win-close", locales.CommonClose(), icon.Close, true, a.CloseWindow)
 	})
 	return bar
 }

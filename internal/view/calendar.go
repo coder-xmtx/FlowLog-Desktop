@@ -7,6 +7,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -24,7 +25,7 @@ func MonthCalendar(a *app.App) {
 
 		ui.Column().Style(s.Padding(4, 6, 6), s.Gap(8)).Children(func() {
 			ui.Row().Style(s.Gap(2), s.Align(s.Center)).Children(func() {
-				design.IconButton("cal-prev", locales.DatePrevMonth(), design.IconLeft, func() {
+				design.IconButton("cal-prev", locales.DatePrevMonth(), icon.Left, func() {
 					a.CalMonth.Set(first.AddDate(0, -1, 0))
 				})
 
@@ -38,7 +39,7 @@ func MonthCalendar(a *app.App) {
 					a.CalMonth.Set(time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local))
 				})
 
-				design.IconButton("cal-next", locales.DateNextMonth(), design.IconRight, func() {
+				design.IconButton("cal-next", locales.DateNextMonth(), icon.Right, func() {
 					a.CalMonth.Set(first.AddDate(0, 1, 0))
 				})
 			})

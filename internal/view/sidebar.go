@@ -5,6 +5,7 @@ import (
 
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -26,11 +27,11 @@ func Sidebar(a *app.App) {
 		brand()
 
 		ui.Column().Style(s.Gap(2)).Children(func() {
-			navItem(a, "/", design.IconHome, locales.NavHome, func() int { return 0 })
-			navItem(a, "/study", design.IconBook, locales.NavStudy, func() int { return a.TodayEntryCount() })
-			navItem(a, "/notes", design.IconNote, locales.NavJournal, func() int { return a.TodayNoteCount() })
-			navItem(a, "/todo", design.IconCheckCircle, locales.NavTodo, func() int { return a.OpenTodoCount() })
-			navItem(a, "/settings", design.IconSettings, locales.NavSettings, func() int { return 0 })
+			navItem(a, "/", icon.Home, locales.NavHome, func() int { return 0 })
+			navItem(a, "/study", icon.Book, locales.NavStudy, func() int { return a.TodayEntryCount() })
+			navItem(a, "/notes", icon.Note, locales.NavJournal, func() int { return a.TodayNoteCount() })
+			navItem(a, "/todo", icon.CheckCircle, locales.NavTodo, func() int { return a.OpenTodoCount() })
+			navItem(a, "/settings", icon.Settings, locales.NavSettings, func() int { return 0 })
 		})
 
 		ui.Spacer()
@@ -98,11 +99,11 @@ func sidebarFooter(a *app.App) {
 	ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Padding(6, 2, 2)).Children(func() {
 		ui.Dynamic(func() {
 			// 按钮说的是「切过去会变成什么」：深色时显示浅色的太阳。
-			icon, label, tip := design.IconSun, locales.SettingsThemeLight(), locales.SettingsSwitchToLight()
+			icon_now, label, tip := icon.Sun, locales.SettingsThemeLight(), locales.SettingsSwitchToLight()
 			if !a.Dark.Get() {
-				icon, label, tip = design.IconMoon, locales.SettingsThemeDark(), locales.SettingsSwitchToDark()
+				icon_now, label, tip = icon.Moon, locales.SettingsThemeDark(), locales.SettingsSwitchToDark()
 			}
-			design.IconButton("theme-toggle", tip, icon, a.ToggleTheme)
+			design.IconButton("theme-toggle", tip, icon_now, a.ToggleTheme)
 			ui.Text(label).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 		})
 		ui.Spacer()

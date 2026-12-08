@@ -4,6 +4,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -54,7 +55,7 @@ func studyEditor(a *app.App) {
 				ui.Spacer()
 				ui.Text(app.CmdName+locales.CommonSaveShortcut()).Style(
 					s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
-				design.IconButton("close-editor", locales.CommonClose(), design.IconClose, func() {
+				design.IconButton("close-editor", locales.CommonClose(), icon.Close, func() {
 					ed.Open.Set(false)
 				})
 			})
@@ -66,7 +67,7 @@ func studyEditor(a *app.App) {
 						if editing {
 							ui.Column().Style(s.Width(168), s.Gap(6)).Children(func() {
 								ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
-									ui.Icon(design.IconCalendar).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
+									ui.Icon(icon.Calendar).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 									ui.Text(locales.FieldDate()).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 								})
 								ui.Text(model.DisplayDate(date)).Style(s.FontSize(design.FontBody), s.Padding(7, 0))
@@ -136,7 +137,7 @@ func studyEditor(a *app.App) {
 			// 校验错误放在滚动区外面：不管表单滚到哪里，都能立刻看到。
 			ui.Show(func() bool { return ed.Err.Get() != "" }, func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-					ui.Icon(design.IconAlert).Style(s.FontSize(design.FontBody), s.TextColor(p.Error))
+					ui.Icon(icon.Alert).Style(s.FontSize(design.FontBody), s.TextColor(p.Error))
 					ui.Text(ed.Err).Style(s.FontSize(design.FontSmall), s.TextColor(p.Error), s.Grow(1))
 				})
 			})

@@ -20,16 +20,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// bingEndpoint 是必应每日一图的第三方接口（bing.biturl.top）。
-//
-// 返回 JSON：start_date / end_date / url / copyright / copyright_link。
-// 图片本身在 url 指向的 www.bing.com JPEG 上。
-//
-// 加一个随机的 _ 参数，避开接口与 CDN 的缓存：0 点刚过时缓存里可能还是
-// 前一天的图，直接读缓存就会把旧图当成新图。
+// Bing 每日一图接口
 const bingEndpoint = "https://bing.biturl.top/?resolution=1920&format=json&index=0&mkt=zh-CN"
 
-// bingMeta 是接口返回的字段。
+// bingMeta 是接口返回的字段
 type bingMeta struct {
 	StartDate     string `json:"start_date"`
 	EndDate       string `json:"end_date"`
@@ -38,15 +32,14 @@ type bingMeta struct {
 	CopyrightLink string `json:"copyright_link"`
 }
 
-// imageDay 是图片所属日期的本地日期字符串（2006-01-02）。
-//
-// 接口的 end_date 是 "20261120" 这样的格式；解析失败时退回今天。
+// imageDay 是图片所属日期的本地日期字符串（2006-01-02）
 func (m bingMeta) imageDay() string {
 	if len(m.EndDate) == 8 {
 		if t, err := time.Parse("20060102", m.EndDate); err == nil {
 			return t.Format(model.DateLayout)
 		}
 	}
+	// 解析失败，返回今天
 	return model.Today()
 }
 
@@ -76,7 +69,7 @@ func (a *App) LoadBackground() {
 	go a.fetchBackgroundLoop()
 }
 
-// fetchBackgroundLoop 拉取今天的图；必应还没换图时隔一会儿再试。
+// fetchBackgroundLoop 拉取今天的图；必应还没换图时隔一会儿再试
 func (a *App) fetchBackgroundLoop() {
 	for attempt := 0; attempt <= bgRetryLimit; attempt++ {
 		bmp, credit, day, err := fetchBingImage()
@@ -109,7 +102,7 @@ func (a *App) publishBackground(bmp *ui.Bitmap, credit, day string, err error) {
 	apply()
 }
 
-// fetchBingImage 取元数据、下载图片、解码并写缓存，同时返回图片所属日期。
+// fetchBingImage 取元数据、下载图片、解码并写缓存，同时返回图片所属日期
 func fetchBingImage() (*ui.Bitmap, string, string, error) {
 	client := &http.Client{Timeout: 20 * time.Second}
 
@@ -185,7 +178,7 @@ func backgroundCacheDir() (string, error) {
 	return dir, nil
 }
 
-// cachedBackground 读某一天缓存下来的图片与署名。
+// cachedBackground 读某一天缓存下来的图片与署名
 func cachedBackground(day string) (*ui.Bitmap, string, bool) {
 	data, credit, ok := readCachedImage(day)
 	if !ok {

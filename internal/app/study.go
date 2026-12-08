@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -455,9 +454,4 @@ func (a *App) DeleteDay(date string) {
 		a.Upsert(backup)
 		a.Persist(date)
 	})
-}
-
-// plural 返回「3 条」这样的数量词。
-func plural(n int, unit string) string {
-	return fmt.Sprintf("%d %s", n, unit)
 }

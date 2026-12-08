@@ -11,6 +11,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 
@@ -93,9 +94,9 @@ func Home(a *app.App) {
 			hero(a)
 
 			ui.Row().Style(s.Gap(14)).Children(func() {
-				statCard(design.IconSparkle, locales.HomeStreak(), func() string { return statValue(a.Streak(), "天") })
-				statCard(design.IconBook, locales.HomeTotalDays(), func() string { return statValue(a.DaysWritten(), "天") })
-				statCard(design.IconCheckCircle, locales.HomePointsToday(), func() string {
+				statCard(icon.Sparkle, locales.HomeStreak(), func() string { return statValue(a.Streak(), "天") })
+				statCard(icon.Book, locales.HomeTotalDays(), func() string { return statValue(a.DaysWritten(), "天") })
+				statCard(icon.CheckCircle, locales.HomePointsToday(), func() string {
 					return statValue(a.DayShown(a.Today.Get()).PointCount(), "条")
 				})
 			})
@@ -163,7 +164,7 @@ func heroContent(a *app.App, onImage bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.End), s.Padding(26, 28), s.Gap(10),
 	).Children(func() {
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.Icon(design.IconSparkle).Style(s.FontSize(design.FontSmall), s.TextColor(labelColor))
+			ui.Icon(icon.Sparkle).Style(s.FontSize(design.FontSmall), s.TextColor(labelColor))
 			ui.Text(locales.HomeDailyQuote()).Style(
 				s.FontSize(design.FontCaption), s.FontWeight(600), s.LetterSpacing(1.2), s.TextColor(labelColor),
 			)
@@ -218,7 +219,7 @@ func todayLearning(a *app.App) ui.Element {
 		ui.Dynamic(func() {
 			today := a.DayShown(a.Today.Get())
 			if len(today.Entries) == 0 {
-				design.EmptyState(design.IconBook, locales.HomeNoEntriesYet(),
+				design.EmptyState(icon.Book, locales.HomeNoEntriesYet(),
 					locales.StudyRecordHint(), locales.StudyWriteToday(), func() {
 						a.OpenEditor(a.Today.Peek(), "")
 					})

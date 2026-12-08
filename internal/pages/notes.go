@@ -6,6 +6,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -27,7 +28,7 @@ func Notes(a *app.App) {
 			ui.SearchField(a.NoteQuery).
 				Placeholder(locales.JournalSearchHint()).Key("note-search").
 				Label(locales.JournalSearch()).Style(s.Width(220), s.Height(design.ControlHeight))
-			design.FilledButton("note-add", locales.JournalWrite(), design.IconPen, func() {
+			design.FilledButton("note-add", locales.JournalWrite(), icon.Pen, func() {
 				a.OpenNoteEditor(a.Today.Peek(), "")
 			})
 		})
@@ -36,10 +37,10 @@ func Notes(a *app.App) {
 
 		ui.Show(func() bool { return len(notes.Get()) == 0 }, func() {
 			ui.Show(func() bool { return strings.TrimSpace(a.NoteQuery.Get()) != "" }, func() {
-				design.EmptyState(design.IconSearch, locales.JournalNoMatching(),
+				design.EmptyState(icon.Search, locales.JournalNoMatching(),
 					locales.JournalTryDifferentKeyword(), locales.SearchClear(), func() { a.NoteQuery.Set("") })
 			}, func() {
-				design.EmptyState(design.IconNote, locales.JournalNoEntries(),
+				design.EmptyState(icon.Note, locales.JournalNoEntries(),
 					locales.JournalWriteHint(), locales.JournalWriteFirst(), func() {
 						a.OpenNoteEditor(a.Today.Peek(), "")
 					})
@@ -83,10 +84,10 @@ func noteCard(a *app.App, note model.Note) {
 			if note.At != "" {
 				ui.Text(note.At).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 			}
-			hoverOnly(design.IconButton("note-edit-"+note.ID, locales.JournalEditEntry(), design.IconPen, func() {
+			hoverOnly(design.IconButton("note-edit-"+note.ID, locales.JournalEditEntry(), icon.Pen, func() {
 				a.OpenNoteEditor(note.Date, note.ID)
 			}), hovered)
-			hoverOnly(design.IconButton("note-del-"+note.ID, locales.JournalDelete(), design.IconTrash, func() {
+			hoverOnly(design.IconButton("note-del-"+note.ID, locales.JournalDelete(), icon.Trash, func() {
 				a.AskDeleteNote(note.ID)
 			}), hovered)
 		})
@@ -125,7 +126,7 @@ func noteEditor(a *app.App) {
 				ui.Spacer()
 				ui.Text(app.CmdName+locales.CommonSaveShortcut()).Style(
 					s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
-				design.IconButton("close-note-editor", locales.CommonClose(), design.IconClose, func() {
+				design.IconButton("close-note-editor", locales.CommonClose(), icon.Close, func() {
 					ed.Open.Set(false)
 				})
 			})
@@ -144,7 +145,7 @@ func noteEditor(a *app.App) {
 
 			ui.Show(func() bool { return ed.Err.Get() != "" }, func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-					ui.Icon(design.IconAlert).Style(s.FontSize(design.FontBody), s.TextColor(p.Error))
+					ui.Icon(icon.Alert).Style(s.FontSize(design.FontBody), s.TextColor(p.Error))
 					ui.Text(ed.Err).Style(s.FontSize(design.FontSmall), s.TextColor(p.Error), s.Grow(1))
 				})
 			})

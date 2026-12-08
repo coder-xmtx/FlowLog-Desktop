@@ -7,6 +7,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -44,7 +45,7 @@ func Todo(a *app.App) {
 
 			duePicker(a)
 
-			add := design.FilledButton("todo-add", locales.CommonAdd(), design.IconPlus, a.AddTodo)
+			add := design.FilledButton("todo-add", locales.CommonAdd(), icon.Plus, a.AddTodo)
 			add.Disabled(func() bool { return strings.TrimSpace(a.TodoDraft.Get()) == "" })
 		})
 
@@ -105,16 +106,16 @@ func todoEmptyState(a *app.App) {
 		total := len(a.Todos.Get())
 		switch {
 		case total == 0:
-			design.EmptyState(design.IconInbox, locales.TodoNoTodos(),
+			design.EmptyState(icon.Inbox, locales.TodoNoTodos(),
 				locales.TodoAddHint(), "", nil)
 		case filter == 1:
-			design.EmptyState(design.IconCheckCircle, locales.TodoNoInProgress(),
+			design.EmptyState(icon.CheckCircle, locales.TodoNoInProgress(),
 				locales.TodoRemainingHint(), locales.TodoViewCompleted(), func() { a.TodoFilter.Set(2) })
 		case filter == 2:
-			design.EmptyState(design.IconClock, locales.TodoNoCompleted(),
+			design.EmptyState(icon.Clock, locales.TodoNoCompleted(),
 				locales.TodoAfterCompleteHint(), locales.CommonViewAll(), func() { a.TodoFilter.Set(0) })
 		default:
-			design.EmptyState(design.IconInbox, locales.TodoNoMatching(), "",
+			design.EmptyState(icon.Inbox, locales.TodoNoMatching(), "",
 				locales.CommonViewAll(), func() { a.TodoFilter.Set(0) })
 		}
 	})
@@ -185,7 +186,7 @@ func todoRow(a *app.App, id string) ui.Element {
 				design.Chip(todo.DueLabel(today), tone)
 			}
 
-			copyBtn := design.IconButton("todo-copy-"+id, locales.TodoCopy(), design.IconCopy, func() {
+			copyBtn := design.IconButton("todo-copy-"+id, locales.TodoCopy(), icon.Copy, func() {
 				if t, ok := a.TodoByID(id); ok {
 					ui.Current().WriteClipboard(t.Text)
 					a.Toast(locales.CommonCopied(), t.Text)
@@ -193,7 +194,7 @@ func todoRow(a *app.App, id string) ui.Element {
 			})
 			hoverOnly(copyBtn, hovered)
 
-			del := design.IconButton("todo-del-"+id, locales.TodoDelete(), design.IconTrash, func() {
+			del := design.IconButton("todo-del-"+id, locales.TodoDelete(), icon.Trash, func() {
 				a.DeleteTodo(id)
 			})
 			hoverOnly(del, hovered)
@@ -216,7 +217,7 @@ func duePicker(a *app.App) {
 		}
 		return locales.TodoDueOn(due.Format(model.ShortDateLayout()))
 	}
-	anchor := design.OutlinedButton("todo-due", label, design.IconCalendar, a.ToggleDuePicker)
+	anchor := design.OutlinedButton("todo-due", label, icon.Calendar, a.ToggleDuePicker)
 
 	ui.Popover(anchor, a.DuePicker, func(panel ui.Element) {
 		ui.Row().Style(s.Gap(18), s.Padding(10)).Children(func() {

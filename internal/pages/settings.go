@@ -6,6 +6,7 @@ import (
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 
@@ -101,9 +102,9 @@ func settingsAppearance(a *app.App) {
 			}
 		})
 		design.IconSegmented("settings-theme", choice, 400,
-			design.SegmentOption{Icon: design.IconMoon, Label: locales.SettingsThemeDark()},
-			design.SegmentOption{Icon: design.IconSun, Label: locales.SettingsThemeLight()},
-			design.SegmentOption{Icon: design.IconMonitor, Label: locales.SettingsThemeSystem()},
+			design.SegmentOption{Icon: icon.Moon, Label: locales.SettingsThemeDark()},
+			design.SegmentOption{Icon: icon.Sun, Label: locales.SettingsThemeLight()},
+			design.SegmentOption{Icon: icon.Monitor, Label: locales.SettingsThemeSystem()},
 		)
 		ui.Text(locales.SettingsThemeDescription()).Style(
 			s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
@@ -137,8 +138,8 @@ func settingsLanguage(a *app.App) {
 			}
 		})
 		design.IconSegmented("settings-lang", choice, 400,
-			design.SegmentOption{Icon: design.IconGlobe, Label: locales.SettingsLanguageChinese()},
-			design.SegmentOption{Icon: design.IconLetterA, Label: locales.SettingsLanguageEnglish()},
+			design.SegmentOption{Icon: icon.Globe, Label: locales.SettingsLanguageChinese()},
+			design.SegmentOption{Icon: icon.LetterA, Label: locales.SettingsLanguageEnglish()},
 		)
 		ui.Text(locales.SettingsLanguageHint()).Style(
 			s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
@@ -168,15 +169,15 @@ func settingsData(a *app.App) {
 				ui.Text(path).Style(s.FontSize(design.FontCaption), s.Font("monospace"),
 					s.SingleLine(true), s.TextColor(p.OnSurfaceVariant)).Selectable().Tooltip(path)
 			})
-			design.OutlinedButton("copy-db-path", locales.CommonCopyPath(), design.IconCopy, func() {
+			design.OutlinedButton("copy-db-path", locales.CommonCopyPath(), icon.Copy, func() {
 				c.WriteClipboard(path)
 				a.Toast(locales.CommonPathCopied(), path)
 			})
 		})
 
 		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
-			design.OutlinedButton("export-backup", locales.BackupExport(), design.IconDownload, a.ExportBackup)
-			design.OutlinedButton("restore-backup", locales.BackupRestore(), design.IconUpload, a.ChooseBackup)
+			design.OutlinedButton("export-backup", locales.BackupExport(), icon.Download, a.ExportBackup)
+			design.OutlinedButton("restore-backup", locales.BackupRestore(), icon.Upload, a.ChooseBackup)
 		})
 
 		ui.Text(locales.BackupDescription()).Style(
