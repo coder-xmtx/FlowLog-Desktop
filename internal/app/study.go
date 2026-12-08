@@ -5,8 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/studylog"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 )
 
 // 学记（原来的「日记」）的动作：筛选、编辑、删除与撤销。
@@ -32,9 +33,9 @@ type VisibleDay struct {
 	// Date 是这一天的 "2006-01-02"。
 	Date string
 	// Day 是原始的记录，页面用它读要点条数等信息。
-	Day model.Day
+	Day studylog.Day
 	// Entries 是当前筛选下要显示的记录。
-	Entries []model.Entry
+	Entries []studylog.Entry
 }
 
 // studyFilter 算出当前的筛选结果。所有读都走 Get，让调用它的记忆值跟着变。
@@ -65,7 +66,7 @@ func (a *App) filter() studyFilter {
 		if len(shown) == 0 {
 			continue
 		}
-		entries := make([]model.Entry, 0, len(shown))
+		entries := make([]studylog.Entry, 0, len(shown))
 		for _, i := range shown {
 			entries = append(entries, d.Entries[i])
 			f.points += len(d.Entries[i].Points)
@@ -175,7 +176,7 @@ func (a *App) SubjectCounts() []SubjectStat {
 //
 // 没有筛选时是全部条目；有科目筛选或搜索词时只留下命中的条目，
 // 这样一张卡片里不会混着「为什么要显示它」看不出来的记录。
-func shownEntries(day model.Day, subject, query string) []int {
+func shownEntries(day studylog.Day, subject, query string) []int {
 	if subject == "" && query == "" {
 		idx := make([]int, len(day.Entries))
 		for i := range idx {
@@ -193,7 +194,7 @@ func shownEntries(day model.Day, subject, query string) []int {
 }
 
 // entryVisible 报告一条记录是否满足当前的科目筛选与搜索词。
-func entryVisible(e model.Entry, subject, query string) bool {
+func entryVisible(e studylog.Entry, subject, query string) bool {
 	if subject != "" && e.Subject != subject {
 		return false
 	}
@@ -206,13 +207,13 @@ func entryVisible(e model.Entry, subject, query string) bool {
 // EntryMatches 报告一条记录里有没有 q（大小写不敏感）。
 //
 // 参数 q 是已经去掉首尾空白的搜索词。
-func EntryMatches(e model.Entry, q string) bool {
-	if model.QueryHit(e.Subject, q) || model.QueryHit(e.Chapter, q) ||
-		model.QueryHit(e.Section, q) || model.QueryHit(e.Note, q) {
+func EntryMatches(e studylog.Entry, q string) bool {
+	if utils.QueryHit(e.Subject, q) || utils.QueryHit(e.Chapter, q) ||
+		utils.QueryHit(e.Section, q) || utils.QueryHit(e.Note, q) {
 		return true
 	}
 	for _, p := range e.Points {
-		if model.QueryHit(p.Text, q) {
+		if utils.QueryHit(p.Text, q) {
 			return true
 		}
 	}
@@ -243,9 +244,9 @@ func (a *App) Subjects() []string {
 func (a *App) OpenEditor(date, entryID string) {
 	ed := &a.Editor
 	ed.Open.Set(true)
-	d := model.MustDate(date)
+	d := utils.MustDate(date)
 	if d.IsZero() {
-		d, _ = model.ParseDate(a.Today.Peek())
+		d, _ = utils.ParseDate(a.Today.Peek())
 	}
 	ed.Date.Set(d)
 	ed.EntryID = entryID
@@ -297,10 +298,10 @@ func (a *App) SaveEditor() {
 		return
 	}
 
-	date := a.Editor.Date.Peek().Format(model.DateLayout)
+	date := a.Editor.Date.Peek().Format(utils.DateLayout)
 	di := a.DayIndex(date)
 	if di < 0 {
-		a.Upsert(model.Day{Date: date, Entries: []model.Entry{}})
+		a.Upsert(studylog.Day{Date: date, Entries: []studylog.Entry{}})
 		di = a.DayIndex(date)
 		if di < 0 {
 			a.Editor.Err.Set(locales.StudyDayNotFound(date))
@@ -308,7 +309,7 @@ func (a *App) SaveEditor() {
 		}
 	}
 
-	entry := model.Entry{
+	entry := studylog.Entry{
 		ID:      a.Editor.EntryID,
 		Subject: subject,
 		Chapter: strings.TrimSpace(a.Editor.Chapter.Peek()),
@@ -321,7 +322,7 @@ func (a *App) SaveEditor() {
 
 	days := a.Days.Peek()
 	if entry.ID == "" {
-		entry.ID = model.NewID()
+		entry.ID = utils.NewID()
 		days[di].Entries = append(days[di].Entries, entry)
 		a.Days.Set(days)
 		a.Persist(date)
@@ -355,8 +356,8 @@ func (a *App) SaveEditor() {
 }
 
 // ParsePoints 把多行文本拆成要点，顺手去掉 Markdown 的列表符号。
-func ParsePoints(s string) []model.Point {
-	var out []model.Point
+func ParsePoints(s string) []studylog.Point {
+	var out []studylog.Point
 	for _, line := range strings.Split(s, "\n") {
 		line = strings.TrimSpace(line)
 		for _, prefix := range []string{"- ", "* ", "• ", "· "} {
@@ -366,7 +367,7 @@ func ParsePoints(s string) []model.Point {
 		if line == "" {
 			continue
 		}
-		out = append(out, model.Point{ID: model.NewID(), Text: line})
+		out = append(out, studylog.Point{ID: utils.NewID(), Text: line})
 	}
 	return out
 }
@@ -391,7 +392,7 @@ func (a *App) AskDeleteEntry(date, entryID string) {
 // AskDeleteDay 弹出确认，删掉一整天的记录。待办不属于学记，不会一起删。
 func (a *App) AskDeleteDay(date string) {
 	day := a.Day(date)
-	a.Confirm.Title.Set(locales.StudyDeleteSubjectConfirm(model.DisplayDate(date)))
+	a.Confirm.Title.Set(locales.StudyDeleteSubjectConfirm(utils.DisplayDate(date)))
 	a.Confirm.Message.Set(locales.StudyDeleteDayMessage(len(day.Entries)))
 	a.Confirm.Yes.Set(locales.CommonDelete())
 	a.Confirm.YesFunc = func() { a.DeleteDay(date) }
@@ -418,7 +419,7 @@ func (a *App) DeleteEntry(date, entryID string) {
 	a.ToastUndo(locales.ToastDeleted(removed.Subject), locales.CommonUndo(), func() {
 		k := a.DayIndex(date)
 		if k < 0 {
-			a.Upsert(model.Day{Date: date, Entries: []model.Entry{}})
+			a.Upsert(studylog.Day{Date: date, Entries: []studylog.Entry{}})
 			k = a.DayIndex(date)
 			if k < 0 {
 				return
@@ -429,7 +430,7 @@ func (a *App) DeleteEntry(date, entryID string) {
 		if at > len(ents) {
 			at = len(ents)
 		}
-		ents = append(ents, model.Entry{})
+		ents = append(ents, studylog.Entry{})
 		copy(ents[at+1:], ents[at:])
 		ents[at] = removed
 		days[k].Entries = ents
@@ -446,11 +447,11 @@ func (a *App) DeleteDay(date string) {
 	}
 	days := a.Days.Peek()
 	backup := days[di]
-	days[di].Entries = []model.Entry{}
+	days[di].Entries = []studylog.Entry{}
 	a.Days.Set(days)
 	a.Persist(date)
 
-	a.ToastUndo(locales.ToastClearedSubject(model.DisplayDate(date)), locales.CommonUndo(), func() {
+	a.ToastUndo(locales.ToastClearedSubject(utils.DisplayDate(date)), locales.CommonUndo(), func() {
 		a.Upsert(backup)
 		a.Persist(date)
 	})

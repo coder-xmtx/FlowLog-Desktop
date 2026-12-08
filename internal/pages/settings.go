@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/settings"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
@@ -68,9 +68,9 @@ func settingsAccount(a *app.App) {
 // themeIndex 把设置里的主题名换成分段控件的下标。
 func themeIndex(theme string) int {
 	switch theme {
-	case model.ThemeLight:
+	case settings.ThemeLight:
 		return 1
-	case model.ThemeSystem:
+	case settings.ThemeSystem:
 		return 2
 	}
 	return 0
@@ -80,11 +80,11 @@ func themeIndex(theme string) int {
 func themeAt(i int) string {
 	switch i {
 	case 1:
-		return model.ThemeLight
+		return settings.ThemeLight
 	case 2:
-		return model.ThemeSystem
+		return settings.ThemeSystem
 	}
-	return model.ThemeDark
+	return settings.ThemeDark
 }
 
 // settingsAppearance 是深色 / 浅色 / 跟随系统。
@@ -102,10 +102,10 @@ func settingsAppearance(a *app.App) {
 				a.SetTheme(themeAt(i))
 			}
 		})
-		design.IconSegmented("settings-theme", choice, 400,
-			design.SegmentOption{Icon: icon.Moon, Label: locales.SettingsThemeDark()},
-			design.SegmentOption{Icon: icon.Sun, Label: locales.SettingsThemeLight()},
-			design.SegmentOption{Icon: icon.Monitor, Label: locales.SettingsThemeSystem()},
+		components.IconSegmentedButton("settings-theme", choice, 400,
+			components.SegmentOption{Icon: icon.Moon, Label: locales.SettingsThemeDark()},
+			components.SegmentOption{Icon: icon.Sun, Label: locales.SettingsThemeLight()},
+			components.SegmentOption{Icon: icon.Monitor, Label: locales.SettingsThemeSystem()},
 		)
 		ui.Text(locales.SettingsThemeDescription()).Style(
 			s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
@@ -138,9 +138,9 @@ func settingsLanguage(a *app.App) {
 				a.SetLanguage(tag)
 			}
 		})
-		design.IconSegmented("settings-lang", choice, 400,
-			design.SegmentOption{Icon: icon.Globe, Label: locales.SettingsLanguageChinese()},
-			design.SegmentOption{Icon: icon.LetterA, Label: locales.SettingsLanguageEnglish()},
+		components.IconSegmentedButton("settings-lang", choice, 400,
+			components.SegmentOption{Icon: icon.Globe, Label: locales.SettingsLanguageChinese()},
+			components.SegmentOption{Icon: icon.LetterA, Label: locales.SettingsLanguageEnglish()},
 		)
 		ui.Text(locales.SettingsLanguageHint()).Style(
 			s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
@@ -195,7 +195,7 @@ func autoBackupRow(a *app.App) {
 
 	auto := ui.NewSignal(a.Settings.Peek().AutoBackup)
 	keep := ui.NewSignal(float64(a.Settings.Peek().BackupKeep))
-	ui.Watch(func() model.Settings { return a.Settings.Get() }, func(v, _ model.Settings) {
+	ui.Watch(func() settings.Settings { return a.Settings.Get() }, func(v, _ settings.Settings) {
 		if auto.Peek() != v.AutoBackup {
 			auto.Set(v.AutoBackup)
 		}
@@ -231,7 +231,7 @@ func autoBackupRow(a *app.App) {
 		// 「保留 N 份」：步进器绑定本地信号，改动写回设置。
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.CommonKeep()).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
-			ui.NumberInput(keep, model.BackupKeepMin, model.BackupKeepMax, 1).Label(locales.BackupKeepCount()).Style(s.Width(120))
+			ui.NumberInput(keep, settings.BackupKeepMin, settings.BackupKeepMax, 1).Label(locales.BackupKeepCount()).Style(s.Width(120))
 			ui.Text(locales.BackupCopiesUnit()).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 		})
 	})
@@ -263,7 +263,7 @@ func settingsShortcuts() {
 	components.SectionCard(locales.SettingsShortcuts(), "", func() {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			for _, k := range keys {
-				design.KVRow(k.Key, func() {
+				components.KVRow(k.Key, func() {
 					ui.Text(k.What).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
 				})
 			}
@@ -295,20 +295,20 @@ func settingsAbout(a *app.App) {
 
 		components.Divider()
 
-		design.KVRow(locales.AppAuthor(), func() {
+		components.KVRow(locales.AppAuthor(), func() {
 			ui.Text(app.Author).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
 		})
-		design.KVRow(locales.AppRepository(), func() {
+		components.KVRow(locales.AppRepository(), func() {
 			ui.Link(app.RepoURL, app.RepoURL).Style(s.FontSize(design.FontBody), s.TextColor(p.Primary))
 		})
-		design.KVRow(locales.AppLicense(), func() {
+		components.KVRow(locales.AppLicense(), func() {
 			ui.Text(app.License).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
 		})
-		design.KVRow(locales.SettingsInterface(), func() {
+		components.KVRow(locales.SettingsInterface(), func() {
 			ui.Text(locales.AppMyGoVersion(app.MyGoVersionText())).
 				Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
 		})
-		design.KVRow(locales.UpdateCompile(), func() {
+		components.KVRow(locales.UpdateCompile(), func() {
 			ui.Text(locales.AppGoVersion(app.GoVersion(), app.PlatformName())).
 				Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
 		})

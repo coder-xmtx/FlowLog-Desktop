@@ -2,11 +2,11 @@ package pages
 
 import (
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -26,14 +26,14 @@ func studyEditor(a *app.App) {
 	p := design.PaletteOf()
 	ed := &a.Editor
 	editing := ed.EntryID != ""
-	date := ed.Date.Peek().Format(model.DateLayout)
+	date := ed.Date.Peek().Format(utils.DateLayout)
 
 	title := locales.StudyWriteToday()
 	switch {
 	case editing:
 		title = locales.StudyEditEntry()
 	case date != a.Today.Peek():
-		title = locales.StudyBackfillTitle(model.DisplayDate(date))
+		title = locales.StudyBackfillTitle(utils.DisplayDate(date))
 	}
 
 	size := ui.Current().Size()
@@ -71,7 +71,7 @@ func studyEditor(a *app.App) {
 									ui.Icon(icon.Calendar).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 									ui.Text(locales.FieldDate()).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 								})
-								ui.Text(model.DisplayDate(date)).Style(s.FontSize(design.FontBody), s.Padding(7, 0))
+								ui.Text(utils.DisplayDate(date)).Style(s.FontSize(design.FontBody), s.Padding(7, 0))
 							})
 						} else {
 							ui.Column().Style(s.Width(168)).Children(func() {

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/studylog"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
@@ -133,7 +133,7 @@ func dayCard(a *app.App, date string) ui.Element {
 		ui.Dynamic(func() {
 			p := design.PaletteOf()
 			day := a.VisibleDayOf(date)
-			rel := model.RelativeDay(date)
+			rel := utils.RelativeDay(date)
 			q := a.Query.Get()
 			points := 0
 			for _, e := range day.Entries {
@@ -149,9 +149,9 @@ func dayCard(a *app.App, date string) ui.Element {
 				),
 			).Children(func() {
 				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-					ui.Text(model.DisplayDate(date)).Style(
+					ui.Text(utils.DisplayDate(date)).Style(
 						s.FontSize(design.FontHeading), s.FontWeight(600), s.SingleLine(true), s.TextColor(p.OnSurface))
-					ui.Text(model.Weekday(model.MustDate(date))).Style(
+					ui.Text(utils.Weekday(utils.MustDate(date))).Style(
 						s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 					if rel != "" {
 						components.Chip(rel, components.TonePrimary)
@@ -191,14 +191,14 @@ func dayCard(a *app.App, date string) ui.Element {
 // entryBlock 是一条学习记录：科目、章节路径、要点清单、备注。
 //
 // 有搜索词时，命中的文字带琥珀底色。
-func entryBlock(a *app.App, date string, e model.Entry, q string) {
+func entryBlock(a *app.App, date string, e studylog.Entry, q string) {
 	p := design.PaletteOf()
 
 	ui.Column().Key("entry-"+e.ID).Style(s.Gap(9), s.Hover(s.Padding(2))).Children(func() {
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 			components.Chip(e.Subject, components.TonePrimary)
 
-			if topic := model.TopicLine(e); topic != "" {
+			if topic := studylog.TopicLine(e); topic != "" {
 				highlightedText(topic, q, design.FontSmall, p.OnSurfaceVariant).
 					Style(s.SingleLine(true), s.Grow(1))
 			} else {
@@ -244,8 +244,8 @@ func entryBlock(a *app.App, date string, e model.Entry, q string) {
 
 // pointRow 是一条要点：勾上表示已经复习。
 //
-// 勾选写进 model，再落库。
-func pointRow(a *app.App, date, entryID string, pt model.Point, q string) {
+// 勾选写进 studylog，再落库。
+func pointRow(a *app.App, date, entryID string, pt studylog.Point, q string) {
 	p := design.PaletteOf()
 
 	ui.Row().Style(s.Gap(10), s.Align(s.Start)).Children(func() {

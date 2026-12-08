@@ -8,7 +8,11 @@ import (
 	"os"
 	"time"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/journal"
+	"flowlog-desktop/internal/features/settings"
+	"flowlog-desktop/internal/features/studylog"
+	"flowlog-desktop/internal/features/todo"
+	"flowlog-desktop/internal/shared/utils"
 )
 
 // BackupFormat 是备份文件的格式版本。
@@ -20,14 +24,14 @@ const BackupFormat = 3
 
 // Backup 是导出的备份文件内容：一个 JSON 文件带走全部数据。
 type Backup struct {
-	App        string         `json:"app"`
-	Format     int            `json:"format"`
-	ExportedAt time.Time      `json:"exportedAt"`
-	Version    string         `json:"version,omitempty"`
-	Settings   model.Settings `json:"settings"`
-	Days       []model.Day    `json:"days"`
-	Todos      []model.Todo   `json:"todos"`
-	Notes      []model.Note   `json:"notes"`
+	App        string            `json:"app"`
+	Format     int               `json:"format"`
+	ExportedAt time.Time         `json:"exportedAt"`
+	Version    string            `json:"version,omitempty"`
+	Settings   settings.Settings `json:"settings"`
+	Days       []studylog.Day    `json:"days"`
+	Todos      []todo.Todo       `json:"todos"`
+	Notes      []journal.Note    `json:"notes"`
 }
 
 // Export 把全部数据写成一份 JSON 备份。
@@ -123,7 +127,7 @@ func ReadBackup(path string) (*Backup, error) {
 			}
 		}
 		if b.Todos[i].ID == "" {
-			b.Todos[i].ID = model.NewID()
+			b.Todos[i].ID = utils.NewID()
 		}
 	}
 	for i := range b.Notes {
@@ -131,10 +135,10 @@ func ReadBackup(path string) (*Backup, error) {
 			return nil, fmt.Errorf("备份里有一条随笔的日期不合法: %w", err)
 		}
 		if b.Notes[i].ID == "" {
-			b.Notes[i].ID = model.NewID()
+			b.Notes[i].ID = utils.NewID()
 		}
 	}
-	b.Settings.Theme = model.NormalizeTheme(b.Settings.Theme)
+	b.Settings.Theme = settings.NormalizeTheme(b.Settings.Theme)
 	return &b, nil
 }
 

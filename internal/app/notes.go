@@ -4,8 +4,9 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/journal"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -34,9 +35,9 @@ func (a *App) OpenNoteEditor(date, id string) {
 	ed.Open.Set(true)
 	ed.ID = id
 	ed.Err.Set("")
-	d := model.MustDate(date)
+	d := utils.MustDate(date)
 	if d.IsZero() {
-		d, _ = model.ParseDate(a.Today.Peek())
+		d, _ = utils.ParseDate(a.Today.Peek())
 	}
 	ed.Date.Set(d)
 	ed.Text.Set("")
@@ -46,7 +47,7 @@ func (a *App) OpenNoteEditor(date, id string) {
 	for _, note := range a.Notes.Peek() {
 		if note.ID == id {
 			ed.Text.Set(note.Text)
-			ed.Date.Set(model.MustDate(note.Date))
+			ed.Date.Set(utils.MustDate(note.Date))
 			return
 		}
 	}
@@ -60,15 +61,15 @@ func (a *App) SaveNoteEditor() {
 		a.NoteEditor.Err.Set(locales.ErrorWriteSomething())
 		return
 	}
-	date := a.NoteEditor.Date.Peek().Format(model.DateLayout)
-	note := model.Note{
+	date := a.NoteEditor.Date.Peek().Format(utils.DateLayout)
+	note := journal.Note{
 		ID:   a.NoteEditor.ID,
 		Date: date,
 		Text: text,
 		At:   time.Now().Format("15:04"),
 	}
 	if note.ID == "" {
-		note.ID = model.NewID()
+		note.ID = utils.NewID()
 	}
 	if err := a.Store.SaveNote(note); err != nil {
 		a.NoteEditor.Err.Set(err.Error())
@@ -83,7 +84,7 @@ func (a *App) SaveNoteEditor() {
 	a.Notes.Set(notes)
 	a.sortNotes()
 	a.NoteEditor.Open.Set(false)
-	a.Toast(locales.CommonSaved(), locales.JournalTitleWith(model.DisplayDate(date)))
+	a.Toast(locales.CommonSaved(), locales.JournalTitleWith(utils.DisplayDate(date)))
 }
 
 // noteIndex 返回某条随笔在 Notes 里的下标。
@@ -155,15 +156,15 @@ func (a *App) DeleteNote(id string) {
 //
 // 空搜索返回全部；命中的文字由页面负责高亮。
 // 在绑定或记忆值里调用：它读 NoteQuery 与 Notes，会跟着两者变。
-func (a *App) FilteredNotes() []model.Note {
+func (a *App) FilteredNotes() []journal.Note {
 	q := strings.TrimSpace(a.NoteQuery.Get())
 	notes := a.Notes.Get()
 	if q == "" {
 		return notes
 	}
-	out := make([]model.Note, 0, len(notes))
+	out := make([]journal.Note, 0, len(notes))
 	for _, note := range notes {
-		if model.QueryHit(note.Text, q) || model.QueryHit(model.DisplayDate(note.Date), q) {
+		if utils.QueryHit(note.Text, q) || utils.QueryHit(utils.DisplayDate(note.Date), q) {
 			out = append(out, note)
 		}
 	}

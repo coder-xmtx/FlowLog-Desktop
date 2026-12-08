@@ -5,11 +5,12 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/todo"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -21,7 +22,7 @@ func Todo(a *app.App) {
 
 	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 		components.PageHeader(locales.TodoTitle(), func() string {
-			done, total := model.TodoProgress(a.Todos.Get())
+			done, total := todo.TodoProgress(a.Todos.Get())
 			if total == 0 {
 				return locales.TodoNoTodos()
 			}
@@ -52,7 +53,7 @@ func Todo(a *app.App) {
 
 		// 进度
 		ui.Dynamic(func() {
-			done, total := model.TodoProgress(a.Todos.Get())
+			done, total := todo.TodoProgress(a.Todos.Get())
 			if total == 0 {
 				return
 			}
@@ -66,7 +67,7 @@ func Todo(a *app.App) {
 			})
 		})
 
-		rows := ui.NewMemoFunc(a.VisibleTodos, func(x, y []model.Todo) bool { return false })
+		rows := ui.NewMemoFunc(a.VisibleTodos, func(x, y []todo.Todo) bool { return false })
 		size := ui.Current().Size()
 
 		// 列表放在一张卡片里，卡片贴着内容高度；待办多了才滚动。
@@ -89,7 +90,7 @@ func Todo(a *app.App) {
 						s.BoxShadow{Y: 6, Blur: 16, Color: s.RGBA(23, 32, 74, 0.05)},
 					),
 				).ScrollbarAxes(false, true).Children(func() {
-					ui.For(rows, func(t model.Todo) string { return t.ID }, func(t model.Todo) {
+					ui.For(rows, func(t todo.Todo) string { return t.ID }, func(t todo.Todo) {
 						todoRow(a, t.ID)
 					})
 					ui.Text(locales.TodoSortHint()).Style(
@@ -138,20 +139,20 @@ func todoRow(a *app.App, id string) ui.Element {
 
 	row.Children(func() {
 		ui.Dynamic(func() {
-			todo, ok := a.TodoByID(id)
+			todo_this, ok := a.TodoByID(id)
 			if !ok {
 				return
 			}
 			today := a.Today.Get()
 
-			done := ui.NewSignal(todo.Done)
+			done := ui.NewSignal(todo_this.Done)
 			ui.Watch(done.Get, func(v bool, _ bool) {
 				if t, ok := a.TodoByID(id); ok && t.Done != v {
 					t.Done = v
 					a.SaveTodo(t)
 				}
 			})
-			cb := components.Checkbox("todo-cb-"+id, done, todo.Text)
+			cb := components.Checkbox("todo-cb-"+id, done, todo_this.Text)
 			cb.Tooltip(locales.TodoToggle())
 
 			color := func() s.Color {
@@ -160,7 +161,7 @@ func todoRow(a *app.App, id string) ui.Element {
 				}
 				return p.OnSurface
 			}
-			ui.Text(todo.Text).Style(
+			ui.Text(todo_this.Text).Style(
 				s.FontSize(design.FontBody), s.Grow(1), s.SingleLine(true),
 				s.TextColor(color),
 				s.Dynamic(func() s.Attr {
@@ -171,20 +172,20 @@ func todoRow(a *app.App, id string) ui.Element {
 				}),
 			)
 
-			if todo.Due != "" {
+			if todo_this.Due != "" {
 				tone := components.ToneNeutral
-				switch todo.DueStateOf(today) {
-				case model.DueOverdue:
+				switch todo_this.DueStateOf(today) {
+				case todo.DueOverdue:
 					tone = components.ToneError
-				case model.DueToday:
+				case todo.DueToday:
 					tone = components.TonePrimary
-				case model.DueTomorrow:
+				case todo.DueTomorrow:
 					tone = components.ToneSecondary
 				}
-				if todo.Done {
+				if todo_this.Done {
 					tone = components.ToneNeutral
 				}
-				components.Chip(todo.DueLabel(today), tone)
+				components.Chip(todo_this.DueLabel(today), tone)
 			}
 
 			copyBtn := components.IconButton("todo-copy-"+id, locales.TodoCopy(), icon.Copy, func() {
@@ -216,7 +217,7 @@ func duePicker(a *app.App) {
 		if due.IsZero() {
 			return locales.FieldDueDate()
 		}
-		return locales.TodoDueOn(due.Format(model.ShortDateLayout()))
+		return locales.TodoDueOn(due.Format(utils.ShortDateLayout()))
 	}
 	anchor := components.OutlinedButton("todo-due", label, icon.Calendar, a.ToggleDuePicker)
 
@@ -227,11 +228,11 @@ func duePicker(a *app.App) {
 				ui.Text(locales.FieldDueDate()).Style(
 					s.FontSize(design.FontCaption), s.FontWeight(600),
 					s.TextColor(p.OnSurfaceVariant), s.Padding(0, 10, 6))
-				design.MenuButton("due-today", locales.DateToday(), func() { a.SetDue(0) })
-				design.MenuButton("due-tomorrow", locales.DateTomorrow(), func() { a.SetDue(1) })
-				design.MenuButton("due-weekend", locales.DateThisWeekend(), a.SetWeekend)
+				components.MenuButton("due-today", locales.DateToday(), func() { a.SetDue(0) })
+				components.MenuButton("due-tomorrow", locales.DateTomorrow(), func() { a.SetDue(1) })
+				components.MenuButton("due-weekend", locales.DateThisWeekend(), a.SetWeekend)
 				components.Divider()
-				design.MenuButton("due-clear", locales.CommonClear(), a.ClearDue)
+				components.MenuButton("due-clear", locales.CommonClear(), a.ClearDue)
 			})
 
 			// 右边：日历只驱动 CalView；Browse 让翻月不选日期。

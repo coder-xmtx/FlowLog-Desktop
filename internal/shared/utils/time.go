@@ -1,13 +1,30 @@
-package model
+package utils
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
-	"strings"
 	"time"
 
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 )
+
+// ShortDateTimeLayout 是「1 月 2 日 15:04」的布局，英文为 "Jan 2 15:04"。
+func ShortDateTimeLayout() string {
+	if lang.IsEnglish() {
+		return "Jan 2 15:04"
+	}
+	return "1 月 2 日 15:04"
+}
+
+// ShortDateLayout 是「1 月 2 日」的布局，英文为 "Jan 2"。
+func ShortDateLayout() string {
+	if lang.IsEnglish() {
+		return "Jan 2"
+	}
+	return "1月2日"
+}
 
 // 日期与时间的显示：中文用「11 月 13 日」这种写法，英文用 "Nov 13"。
 
@@ -87,7 +104,69 @@ func DayLabel(year int, month time.Month, day int) string {
 	return DisplayDate(time.Date(year, month, day, 0, 0, 0, 0, time.Local).Format(DateLayout))
 }
 
-// TopicLine 把章、节拼成一行面包屑文本。
-func TopicLine(e Entry) string {
-	return strings.Join(e.TopicParts(), "  >>  ")
+// DateLayout 是日期在主键、文件名与界面里的统一格式。
+const DateLayout = "2006-01-02"
+
+// ParseDate 解析 "2006-01-02" 形式的日期。
+func ParseDate(s string) (time.Time, error) {
+	return time.ParseInLocation(DateLayout, s, time.Local)
+}
+
+// MustDate 返回 s 对应的日期，解析失败时返回零值。
+func MustDate(s string) time.Time {
+	t, err := ParseDate(s)
+	if err != nil {
+		return time.Time{}
+	}
+	return t
+}
+
+// Today 返回今天的日期字符串。
+func Today() string {
+	return time.Now().Format(DateLayout)
+}
+
+// DayAfter 返回 date 之后 n 天的日期字符串。
+func DayAfter(date string, n int) string {
+	t := MustDate(date)
+	if t.IsZero() {
+		return date
+	}
+	return t.AddDate(0, 0, n).Format(DateLayout)
+}
+
+// Weekday 返回「星期四」，英文为 "Thursday"。
+func Weekday(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	if lang.IsEnglish() {
+		return enWeekdays[int(t.Weekday())]
+	}
+	return [...]string{locales.WeekdaySun(), locales.WeekdayMon(), locales.WeekdayTue(), locales.WeekdayWed(), locales.WeekdayThu(), locales.WeekdayFri(), locales.WeekdaySat()}[int(t.Weekday())]
+}
+
+// WeekdayShort 返回「周四」，英文为 "Thu"。
+func WeekdayShort(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	if lang.IsEnglish() {
+		return [...]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}[int(t.Weekday())]
+	}
+	return "周" + []string{"日", "一", "二", "三", "四", "五", "六"}[int(t.Weekday())]
+}
+
+// DayNumber 返回日期是这一年的第几天。
+func DayNumber(t time.Time) int { return t.YearDay() }
+
+// NewID 返回 16 位十六进制随机 ID。
+//
+// 用随机数而不是自增：数据在设备之间复制、合并时不会冲突。
+func NewID() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return fmt.Sprintf("t%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b[:])
 }

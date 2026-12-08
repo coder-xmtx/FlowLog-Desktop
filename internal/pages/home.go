@@ -9,12 +9,14 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/studylog"
+	"flowlog-desktop/internal/features/todo"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -49,11 +51,11 @@ var quotes = []func() string{
 
 // QuoteOf 返回某个日期的寄语。
 func QuoteOf(date string) string {
-	t := model.MustDate(date)
+	t := utils.MustDate(date)
 	if t.IsZero() || len(quotes) == 0 {
 		return quotes[0]()
 	}
-	return quotes[model.DayNumber(t)%len(quotes)]()
+	return quotes[utils.DayNumber(t)%len(quotes)]()
 }
 
 // greetingByHour 按小时返回问候语。
@@ -87,7 +89,7 @@ func Home(a *app.App) {
 			)
 			ui.Text(func() string {
 				today := a.Today.Get()
-				return model.DisplayDateFull(today) + " · " + model.Weekday(model.MustDate(today))
+				return utils.DisplayDateFull(today) + " · " + utils.Weekday(utils.MustDate(today))
 			}).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 		})
 
@@ -234,7 +236,7 @@ func todayLearning(a *app.App) ui.Element {
 				ui.Column().Style(s.Gap(5)).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 						components.Chip(e.Subject, components.TonePrimary)
-						if topic := model.TopicLine(e); topic != "" {
+						if topic := studylog.TopicLine(e); topic != "" {
 							ui.Text(topic).Style(s.FontSize(design.FontSmall),
 								s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Grow(1))
 						}
@@ -243,7 +245,7 @@ func todayLearning(a *app.App) ui.Element {
 					if len(e.Points) > 0 {
 						summary = e.Points[0].Text
 					} else if strings.TrimSpace(e.Note) != "" {
-						summary = design.FirstLine(e.Note)
+						summary = utils.FirstLine(e.Note)
 					}
 					if summary != "" {
 						ui.Text(summary).Style(s.FontSize(design.FontBody),
@@ -273,7 +275,7 @@ func dueCard(a *app.App) ui.Element {
 	return components.SectionCard(locales.TodoReminders(), "", func() {
 		ui.Dynamic(func() {
 			today := a.Today.Get()
-			due := model.DueSoon(a.Todos.Get(), today)
+			due := todo.DueSoon(a.Todos.Get(), today)
 			if len(due) == 0 {
 				ui.Text(locales.TodoNoDueSoon()).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
 				ui.Row().Children(func() {
@@ -304,17 +306,17 @@ func dueCard(a *app.App) ui.Element {
 }
 
 // dueRow 是一条到期提醒：勾选框、内容、截止状态。
-func dueRow(a *app.App, todo model.Todo, today string) {
+func dueRow(a *app.App, todo_this todo.Todo, today string) {
 	p := design.PaletteOf()
-	id := todo.ID
+	id := todo_this.ID
 
 	row := ui.Row().Key("home-todo-"+id).Style(
 		s.Gap(10), s.Align(s.Center), s.Padding(4, 8), s.Radius(design.RadiusXS),
 		design.HoverLayer(p.OnSurface),
 	)
 	row.Children(func() {
-		cb := ui.NewSignal(todo.Done)
-		components.Checkbox("home-cb-"+id, cb, todo.Text)
+		cb := ui.NewSignal(todo_this.Done)
+		components.Checkbox("home-cb-"+id, cb, todo_this.Text)
 		ui.Watch(cb.Get, func(done bool, _ bool) {
 			if i := a.TodoIndex(id); i >= 0 {
 				t := a.Todos.Peek()[i]
@@ -325,8 +327,8 @@ func dueRow(a *app.App, todo model.Todo, today string) {
 				a.SaveTodo(t)
 			}
 		})
-		text := todo.Text
-		if todo.Done {
+		text := todo_this.Text
+		if todo_this.Done {
 			ui.Text(text).Style(s.FontSize(design.FontBody), s.Grow(1), s.SingleLine(true),
 				s.TextColor(p.OnSurfaceVariant), s.Strikethrough(true))
 		} else {
@@ -334,15 +336,15 @@ func dueRow(a *app.App, todo model.Todo, today string) {
 				s.TextColor(p.OnSurface))
 		}
 
-		state := todo.DueStateOf(today)
+		state := todo_this.DueStateOf(today)
 		tone := components.ToneNeutral
 		switch state {
-		case model.DueOverdue:
+		case todo.DueOverdue:
 			tone = components.ToneError
-		case model.DueToday:
+		case todo.DueToday:
 			tone = components.TonePrimary
 		}
-		components.Chip(todo.DueLabel(today), tone)
+		components.Chip(todo_this.DueLabel(today), tone)
 	})
 }
 

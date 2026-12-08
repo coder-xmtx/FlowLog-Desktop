@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 	"flowlog-desktop/internal/store"
 
 	"github.com/egoist/mygo"
@@ -52,7 +52,7 @@ func (a *App) ExportBackup() {
 			Parent:      a.Win,
 			Title:       locales.BackupExport(),
 			ButtonLabel: locales.CommonExport(),
-			DefaultPath: "flowlog-backup-" + model.Today() + ".json",
+			DefaultPath: "flowlog-backup-" + utils.Today() + ".json",
 			Filters:     []mygo.FileFilter{{Name: locales.BackupJson(), Extensions: []string{"json"}}},
 		})
 		if err != nil {

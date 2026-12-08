@@ -102,3 +102,15 @@ func Theme(p Palette, prefs ui.Preferences) *ui.Theme {
 	t.TooltipDelay = 500 * time.Millisecond
 	return &t
 }
+
+// HoverLayer 是 MD3 的 state layer：鼠标悬停时在底色上叠一层低透明度的强调色。
+//
+// 1.0 里交互状态是样式属性，所以这里返回一条属性，直接放进 Style 里，
+// 由引擎自己判断悬停，不必再每帧读 Hovered()。
+//
+// 注意它替换的是背景本身，而不是在已有背景上再叠一层：用在本来没有底色的
+// 元素上（文字按钮、菜单项、列表行）。有实底色的按钮要用底色与强调色的
+// 混合色，像 FilledButton 那样写。
+func HoverLayer(tint s.Color) s.Attr {
+	return s.Hover(s.Background(tint.Alpha(0.08)))
+}

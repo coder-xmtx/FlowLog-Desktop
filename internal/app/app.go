@@ -13,8 +13,12 @@ import (
 	"sort"
 	"time"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/journal"
+	"flowlog-desktop/internal/features/settings"
+	"flowlog-desktop/internal/features/studylog"
+	"flowlog-desktop/internal/features/todo"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 	"flowlog-desktop/internal/store"
 
 	"github.com/egoist/mygo"
@@ -36,18 +40,18 @@ type App struct {
 	Router *ui.Router
 
 	// Days 有记录的日子，按日期倒序；今天永远在列表里（哪怕还空着）。
-	Days *ui.Signal[[]model.Day]
+	Days *ui.Signal[[]studylog.Day]
 	// Todos 全部待办，独立于学记。
-	Todos *ui.Signal[[]model.Todo]
+	Todos *ui.Signal[[]todo.Todo]
 	// Notes 全部随笔，按日期倒序。
-	Notes *ui.Signal[[]model.Note]
+	Notes *ui.Signal[[]journal.Note]
 	// Today 是今天的日期字符串，跨零点时由 RollOver 更新。
 	Today *ui.Signal[string]
 	// Now 是当前时间，每分钟更新一次：问候语、日期都跟着它。
 	Now *ui.Signal[time.Time]
 
 	// Settings 是应用设置。
-	Settings *ui.Signal[model.Settings]
+	Settings *ui.Signal[settings.Settings]
 	// Maximized 报告窗口是不是最大化，标题栏的按钮跟着它变。
 	Maximized *ui.Signal[bool]
 	// Dark 表示界面当前是深色：侧边栏的外观按钮跟着它换图标。
@@ -213,7 +217,7 @@ func New(s *store.Store) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	settings, err := s.Settings()
+	settings_this, err := s.Settings()
 	if err != nil {
 		return nil, err
 	}
@@ -223,14 +227,14 @@ func New(s *store.Store) (*App, error) {
 	a := &App{
 		Store:     s,
 		Router:    ui.NewRouter("/"),
-		Today:     ui.NewSignal(model.Today()),
+		Today:     ui.NewSignal(utils.Today()),
 		Now:       ui.NewSignal(now),
-		Days:      ui.NewSignalFunc(days, always[[]model.Day]),
-		Todos:     ui.NewSignalFunc(todos, always[[]model.Todo]),
-		Notes:     ui.NewSignalFunc(notes, always[[]model.Note]),
-		Settings:  ui.NewSignal(settings),
+		Days:      ui.NewSignalFunc(days, always[[]studylog.Day]),
+		Todos:     ui.NewSignalFunc(todos, always[[]todo.Todo]),
+		Notes:     ui.NewSignalFunc(notes, always[[]journal.Note]),
+		Settings:  ui.NewSignal(settings_this),
 		Maximized: ui.NewSignal(false),
-		Dark:      ui.NewSignal(settings.Theme != model.ThemeLight),
+		Dark:      ui.NewSignal(settings_this.Theme != settings.ThemeLight),
 
 		LastDark: ui.NewSignal(false),
 
@@ -323,20 +327,20 @@ func (a *App) rolloverLoop() {
 		time.Sleep(time.Minute)
 		now := time.Now()
 		a.Post(func() { a.Now.Set(now) })
-		if today := model.Today(); today != a.Today.Peek() {
+		if today := utils.Today(); today != a.Today.Peek() {
 			a.Post(func() { a.RollOver() })
 		}
 	}
 }
 
 // DayShown 返回某一天的记录，并跟随数据变化（给界面用）。
-func (a *App) DayShown(date string) model.Day {
+func (a *App) DayShown(date string) studylog.Day {
 	for _, d := range a.Days.Get() {
 		if d.Date == date {
 			return d
 		}
 	}
-	return model.Day{Date: date, Entries: []model.Entry{}}
+	return studylog.Day{Date: date, Entries: []studylog.Entry{}}
 }
 
 // SetWindow 记住主窗口，供后台任务请求重绘、文件对话框使用。
@@ -369,11 +373,11 @@ func (a *App) DayIndex(date string) int {
 }
 
 // Day 返回某一天的记录；不存在时返回一个空 Day（不写库）。
-func (a *App) Day(date string) model.Day {
+func (a *App) Day(date string) studylog.Day {
 	if i := a.DayIndex(date); i >= 0 {
 		return a.Days.Peek()[i]
 	}
-	return model.Day{Date: date, Entries: []model.Entry{}}
+	return studylog.Day{Date: date, Entries: []studylog.Entry{}}
 }
 
 // EnsureToday 保证今天在列表里，这样「今天」永远有一张可以落笔的卡片。
@@ -384,15 +388,15 @@ func (a *App) EnsureToday() {
 	}
 	days := a.Days.Peek()
 	pos := sort.Search(len(days), func(i int) bool { return days[i].Date <= today })
-	days = append(days, model.Day{})
+	days = append(days, studylog.Day{})
 	copy(days[pos+1:], days[pos:])
-	days[pos] = model.Day{Date: today, Entries: []model.Entry{}}
+	days[pos] = studylog.Day{Date: today, Entries: []studylog.Entry{}}
 	a.Days.Set(days)
 }
 
 // RollOver 处理跨零点：应用一直开着的时候，「今天」要跟着日期走。
 func (a *App) RollOver() {
-	today := model.Today()
+	today := utils.Today()
 	if today == a.Today.Peek() {
 		return
 	}
@@ -401,7 +405,7 @@ func (a *App) RollOver() {
 }
 
 // Upsert 把一天写进内存列表，并保持按日期倒序。
-func (a *App) Upsert(day model.Day) {
+func (a *App) Upsert(day studylog.Day) {
 	days := a.Days.Peek()
 	if i := a.DayIndex(day.Date); i >= 0 {
 		days[i] = day
@@ -412,7 +416,7 @@ func (a *App) Upsert(day model.Day) {
 	for pos < len(days) && days[pos].Date > day.Date {
 		pos++
 	}
-	days = append(days, model.Day{})
+	days = append(days, studylog.Day{})
 	copy(days[pos+1:], days[pos:])
 	days[pos] = day
 	a.Days.Set(days)
@@ -518,7 +522,7 @@ func (a *App) HasEntries(date string) bool {
 // 今天还没写不算断：从昨天往前数，昨天写过就仍然连续。
 func (a *App) Streak() int {
 	today := a.Today.Get()
-	day := model.MustDate(today)
+	day := utils.MustDate(today)
 	if day.IsZero() {
 		return 0
 	}
@@ -527,7 +531,7 @@ func (a *App) Streak() int {
 	}
 	n := 0
 	for ; n < 3650; n++ {
-		if !a.HasEntries(day.Format(model.DateLayout)) {
+		if !a.HasEntries(day.Format(utils.DateLayout)) {
 			break
 		}
 		day = day.AddDate(0, 0, -1)

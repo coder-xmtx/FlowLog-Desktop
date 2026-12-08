@@ -4,11 +4,12 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/journal"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -34,7 +35,7 @@ func Notes(a *app.App) {
 			})
 		})
 
-		notes := ui.NewMemoFunc(a.FilteredNotes, func(x, y []model.Note) bool { return false })
+		notes := ui.NewMemoFunc(a.FilteredNotes, func(x, y []journal.Note) bool { return false })
 
 		ui.Show(func() bool { return len(notes.Get()) == 0 }, func() {
 			ui.Show(func() bool { return strings.TrimSpace(a.NoteQuery.Get()) != "" }, func() {
@@ -48,7 +49,7 @@ func Notes(a *app.App) {
 			})
 		}, func() {
 			ui.ScrollView().Style(s.Grow(1), s.Padding(2, 32, 26), s.Gap(14)).Children(func() {
-				ui.For(notes, func(n model.Note) string { return n.ID }, func(n model.Note) {
+				ui.For(notes, func(n journal.Note) string { return n.ID }, func(n journal.Note) {
 					noteCard(a, n)
 				})
 			})
@@ -57,9 +58,9 @@ func Notes(a *app.App) {
 }
 
 // noteCard 是一条随笔：日期头、正文，以及悬停时出现的编辑与删除。
-func noteCard(a *app.App, note model.Note) {
+func noteCard(a *app.App, note journal.Note) {
 	p := design.PaletteOf()
-	rel := model.RelativeDay(note.Date)
+	rel := utils.RelativeDay(note.Date)
 	hovered := ui.NewSignal(false)
 
 	card := ui.Column().Key("note-"+note.ID).Style(
@@ -74,9 +75,9 @@ func noteCard(a *app.App, note model.Note) {
 
 	card.Children(func() {
 		ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
-			ui.Text(model.DisplayDate(note.Date)).Style(
+			ui.Text(utils.DisplayDate(note.Date)).Style(
 				s.FontSize(design.FontHeading), s.FontWeight(600), s.SingleLine(true), s.TextColor(p.OnSurface))
-			ui.Text(model.Weekday(model.MustDate(note.Date))).Style(
+			ui.Text(utils.Weekday(utils.MustDate(note.Date))).Style(
 				s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 			if rel != "" {
 				components.Chip(rel, components.TonePrimary)

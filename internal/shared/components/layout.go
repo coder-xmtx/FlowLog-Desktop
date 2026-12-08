@@ -89,3 +89,15 @@ func EmptyState(icon *ui.SVG, title, desc, action string, on func()) ui.Element 
 		}
 	})
 }
+
+// KVRow 是设置页里的一行：左边固定宽度的标签，右边内容。
+//
+// 参数 label 是短标签，value 构建右侧内容。
+func KVRow(label string, value func()) ui.Element {
+	p := design.PaletteOf()
+	return ui.Row().Style(s.Align(s.Center), s.Gap(16), s.Padding(8, 0)).Children(func() {
+		ui.Text(label).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant),
+			s.Width(96), s.NoShrink(true))
+		value()
+	})
+}

@@ -22,7 +22,10 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/settings"
+	"flowlog-desktop/internal/features/studylog"
+	"flowlog-desktop/internal/features/todo"
+	"flowlog-desktop/internal/shared/utils"
 
 	"github.com/egoist/mygo/plugins/sqlite"
 )
@@ -207,14 +210,14 @@ func (s *Store) Size() int64 {
 // ---------------------------------------------------------------- 读
 
 // Days 读出全部有学记的日子，按日期从新到旧，并带上条目与要点。
-func (s *Store) Days() ([]model.Day, error) {
+func (s *Store) Days() ([]studylog.Day, error) {
 	ctx := context.Background()
 
 	rows, err := s.db.Query(ctx, `SELECT date FROM days ORDER BY date DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("读取日期: %w", err)
 	}
-	days := make([]model.Day, 0, len(rows.Values))
+	days := make([]studylog.Day, 0, len(rows.Values))
 	index := make(map[string]int, len(rows.Values))
 	for _, row := range rows.Values {
 		date, _ := row[0].(string)
@@ -222,7 +225,7 @@ func (s *Store) Days() ([]model.Day, error) {
 			continue
 		}
 		index[date] = len(days)
-		days = append(days, model.Day{Date: date, Entries: []model.Entry{}})
+		days = append(days, studylog.Day{Date: date, Entries: []studylog.Entry{}})
 	}
 	if len(days) == 0 {
 		return days, nil
@@ -236,7 +239,7 @@ func (s *Store) Days() ([]model.Day, error) {
 // loadEntries 把条目与要点读进已经建好的 days 切片。
 //
 // 参数 index 是日期到 days 下标的映射；返回第一个出错的地方。
-func (s *Store) loadEntries(days []model.Day, index map[string]int) error {
+func (s *Store) loadEntries(days []studylog.Day, index map[string]int) error {
 	ctx := context.Background()
 	rows, err := s.db.Query(ctx, `SELECT id, date, subject, chapter, section, note, minutes, at
 		FROM entries ORDER BY date, position`)
@@ -253,7 +256,7 @@ func (s *Store) loadEntries(days []model.Day, index map[string]int) error {
 		if !ok {
 			continue
 		}
-		days[di].Entries = append(days[di].Entries, model.Entry{
+		days[di].Entries = append(days[di].Entries, studylog.Entry{
 			ID:      id,
 			Subject: text(row[2]),
 			Chapter: text(row[3]),
@@ -261,7 +264,7 @@ func (s *Store) loadEntries(days []model.Day, index map[string]int) error {
 			Note:    text(row[5]),
 			Minutes: int(number(row[6])),
 			At:      text(row[7]),
-			Points:  []model.Point{},
+			Points:  []studylog.Point{},
 		})
 		entryDay[id] = di
 		entryAt[id] = len(days[di].Entries) - 1
@@ -278,7 +281,7 @@ func (s *Store) loadEntries(days []model.Day, index map[string]int) error {
 			continue
 		}
 		ei := entryAt[entryID]
-		days[di].Entries[ei].Points = append(days[di].Entries[ei].Points, model.Point{
+		days[di].Entries[ei].Points = append(days[di].Entries[ei].Points, studylog.Point{
 			ID:   text(row[1]),
 			Text: text(row[2]),
 			Done: number(row[3]) != 0,
@@ -288,15 +291,15 @@ func (s *Store) loadEntries(days []model.Day, index map[string]int) error {
 }
 
 // Todos 读出全部待办：未完成的在前，同档按截止日期与创建时间排。
-func (s *Store) Todos() ([]model.Todo, error) {
+func (s *Store) Todos() ([]todo.Todo, error) {
 	rows, err := s.db.Query(context.Background(),
 		`SELECT id, text, done, created, due, at FROM todos ORDER BY done, created DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("读取待办: %w", err)
 	}
-	todos := make([]model.Todo, 0, len(rows.Values))
+	todos := make([]todo.Todo, 0, len(rows.Values))
 	for _, row := range rows.Values {
-		todos = append(todos, model.Todo{
+		todos = append(todos, todo.Todo{
 			ID:      text(row[0]),
 			Text:    text(row[1]),
 			Done:    number(row[2]) != 0,
@@ -331,7 +334,7 @@ func (s *Store) Todos() ([]model.Todo, error) {
 //
 // 没有条目时连这一天的行一起删掉：界面上不会出现空卡片，
 // 数据库里也不留空壳。待办不受影响。
-func (s *Store) SaveDay(day model.Day) error {
+func (s *Store) SaveDay(day studylog.Day) error {
 	if err := validDate(day.Date); err != nil {
 		return err
 	}
@@ -351,7 +354,7 @@ func (s *Store) SaveDay(day model.Day) error {
 	for i, e := range day.Entries {
 		entryID := e.ID
 		if entryID == "" {
-			entryID = model.NewID()
+			entryID = utils.NewID()
 		}
 		stmts = append(stmts,
 			sqlite.Statement{SQL: `INSERT INTO entries
@@ -363,7 +366,7 @@ func (s *Store) SaveDay(day model.Day) error {
 		for j, p := range e.Points {
 			pointID := p.ID
 			if pointID == "" {
-				pointID = model.NewID()
+				pointID = utils.NewID()
 			}
 			stmts = append(stmts, sqlite.Statement{SQL: `INSERT INTO points
 				(id, entry_id, text, done, position) VALUES (?, ?, ?, ?, ?)`,
@@ -389,7 +392,7 @@ func (s *Store) DeleteDay(date string) error {
 }
 
 // SaveTodo 写入或更新一条待办。
-func (s *Store) SaveTodo(todo model.Todo) error {
+func (s *Store) SaveTodo(todo todo.Todo) error {
 	if todo.ID == "" {
 		return fmt.Errorf("待办缺少 ID")
 	}
@@ -437,8 +440,8 @@ func (s *Store) DeleteAll() error {
 // Settings 读出应用设置，缺失的键用默认值补齐。
 //
 // 旧版本的数据库没有自动备份相关的键，读出来就是默认值（开启、保留 14 份）。
-func (s *Store) Settings() (model.Settings, error) {
-	st := model.DefaultSettings()
+func (s *Store) Settings() (settings.Settings, error) {
+	st := settings.DefaultSettings()
 	rows, err := s.db.Query(context.Background(), `SELECT key, value FROM settings`)
 	if err != nil {
 		return st, fmt.Errorf("读取设置: %w", err)
@@ -446,7 +449,7 @@ func (s *Store) Settings() (model.Settings, error) {
 	for _, row := range rows.Values {
 		switch text(row[0]) {
 		case "theme":
-			st.Theme = model.NormalizeTheme(text(row[1]))
+			st.Theme = settings.NormalizeTheme(text(row[1]))
 		case "userName":
 			st.UserName = text(row[1])
 		case "onboarded":
@@ -457,14 +460,14 @@ func (s *Store) Settings() (model.Settings, error) {
 			st.BackupKeep = int(number(row[1]))
 		}
 	}
-	return model.NormalizeSettings(st), nil
+	return settings.NormalizeSettings(st), nil
 }
 
 // SaveSettings 写入应用设置。
 //
 // 写入前统一收敛：外观只接受 light/dark/system，保留份数限制在合法区间。
-func (s *Store) SaveSettings(st model.Settings) error {
-	st = model.NormalizeSettings(st)
+func (s *Store) SaveSettings(st settings.Settings) error {
+	st = settings.NormalizeSettings(st)
 	stmts := []sqlite.Statement{
 		{SQL: `INSERT OR REPLACE INTO settings (key, value) VALUES ('theme', ?)`, Args: []any{st.Theme}},
 		{SQL: `INSERT OR REPLACE INTO settings (key, value) VALUES ('userName', ?)`, Args: []any{st.UserName}},
@@ -490,7 +493,7 @@ func boolString(b bool) string {
 
 // validDate 校验日期格式，也避免拼出意外的路径或主键。
 func validDate(date string) error {
-	if _, err := model.ParseDate(date); err != nil {
+	if _, err := utils.ParseDate(date); err != nil {
 		return fmt.Errorf("非法日期 %q：需要 2006-01-02 格式", date)
 	}
 	return nil

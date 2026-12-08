@@ -6,21 +6,21 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/journal"
 )
 
 // 随笔的读写：一张独立的表，按日期倒序排列，和学记、待办互不影响。
 
 // Notes 读出全部随笔：按日期倒序，同一天按写入时间倒序。
-func (s *Store) Notes() ([]model.Note, error) {
+func (s *Store) Notes() ([]journal.Note, error) {
 	rows, err := s.db.Query(context.Background(),
 		`SELECT id, date, text, at FROM notes ORDER BY date DESC, created_at DESC, at DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("读取随笔: %w", err)
 	}
-	out := make([]model.Note, 0, len(rows.Values))
+	out := make([]journal.Note, 0, len(rows.Values))
 	for _, row := range rows.Values {
-		out = append(out, model.Note{
+		out = append(out, journal.Note{
 			ID:   text(row[0]),
 			Date: text(row[1]),
 			Text: text(row[2]),
@@ -31,7 +31,7 @@ func (s *Store) Notes() ([]model.Note, error) {
 }
 
 // SaveNote 写入或更新一条随笔。
-func (s *Store) SaveNote(note model.Note) error {
+func (s *Store) SaveNote(note journal.Note) error {
 	if note.ID == "" {
 		return fmt.Errorf("随笔缺少 ID")
 	}

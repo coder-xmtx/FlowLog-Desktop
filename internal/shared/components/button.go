@@ -124,3 +124,71 @@ func BusyButton(label string) ui.Element {
 			s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 	})
 }
+
+// MenuButton 是弹层里的一项：整行宽、左对齐、hover 浮起一层底色。
+//
+// 参数 key 是稳定身份，label 是文字，on 是点击动作。
+func MenuButton[V ui.StringValue](key any, label V, on func()) ui.Element {
+	p := design.PaletteOf()
+	b := ui.ButtonBase().Key(key).Label(label).Style(
+		s.Height(36), s.Padding(0, 10), s.Radius(design.RadiusXS), s.NoShrink(true),
+		design.HoverLayer(p.OnSurface),
+	)
+	b.Children(func() {
+		ui.Text(label).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface), s.Grow(1), s.SingleLine(true))
+	})
+	return b.OnClick(on)
+}
+
+// SegmentOption 是图标分段控件的一段：一个图标加一个标签。
+type SegmentOption struct {
+	// Icon 是小图标，可为 nil。
+	Icon *ui.SVG
+	// Label 是文字。
+	Label string
+}
+
+// IconSegmentedButton 是带图标的分段控件，用于外观这类三选一
+//
+// 参数 key 是稳定身份，choice 绑定选中的下标，opts 是各段的图标与文字
+func IconSegmentedButton(key any, choice *ui.Signal[int], width float32, opts ...SegmentOption) ui.Element {
+	p := design.PaletteOf()
+	parts := ui.SegmentedBase(choice)
+	track := parts.Group.Key(key).Style(
+		s.Height(44), s.Width(width), s.Padding(4), s.Radius(design.RadiusFull),
+		s.Gap(2), s.NoShrink(true), s.Background(p.SurfaceContainerHigh),
+	)
+
+	track.Children(func() {
+		for i, opt := range opts {
+			selected := func() bool { return choice.Get() == i }
+			seg := parts.Segment()
+			seg.Style(
+				s.Grow(1), s.Height(36), s.Radius(design.RadiusFull), s.Gap(8),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Hover(s.Background(p.Primary.Alpha(0.06))),
+				s.Dynamic(func() s.Attr {
+					if !selected() {
+						return s.Attr{}
+					}
+					bg := s.LightDark(design.Light().SurfaceContainerLowest, design.Dark().SurfaceContainerHighest)
+					return s.Of(s.Background(bg), s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(23, 32, 74, 0.12)}))
+				}),
+			)
+			seg.Children(func() {
+				fg := func() s.Color {
+					if selected() {
+						return p.OnSurface
+					}
+					return p.OnSurfaceVariant
+				}
+				if opt.Icon != nil {
+					ui.Icon(opt.Icon).Style(s.FontSize(design.FontLead), s.TextColor(fg))
+				}
+				ui.Text(opt.Label).Style(s.FontSize(design.FontSmall), s.FontWeight(500),
+					s.TextColor(fg), s.SingleLine(true))
+			})
+		}
+	})
+	return track
+}

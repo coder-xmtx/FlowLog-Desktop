@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 	"flowlog-desktop/internal/store"
 )
 
@@ -73,7 +73,7 @@ func (a *App) BackupStatus() (line, dir string) {
 	if !ok {
 		return locales.BackupNeverDone(), dir
 	}
-	return locales.BackupLastBackup(info.ModTime.Format(model.ShortDateTimeLayout()), FormatSize(info.Size)), dir
+	return locales.BackupLastBackup(info.ModTime.Format(utils.ShortDateTimeLayout()), FormatSize(info.Size)), dir
 }
 
 // FormatSize 把字节数写成人类可读的大小。

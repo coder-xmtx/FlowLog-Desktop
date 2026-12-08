@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -30,7 +30,7 @@ func MonthCalendar(a *app.App) {
 					a.CalMonth.Set(first.AddDate(0, -1, 0))
 				})
 
-				title := ui.Text(model.MonthTitle(year, month)).Style(
+				title := ui.Text(utils.MonthTitle(year, month)).Style(
 					s.FontSize(design.FontCaption), s.FontWeight(600), s.TextColor(p.OnSurface),
 					s.Grow(1), s.TextAlign(s.Center), s.Cursor(s.CursorPointer),
 				)
@@ -48,7 +48,7 @@ func MonthCalendar(a *app.App) {
 			// 星期表头，从周一开始
 			ui.Row().Children(func() {
 				for i := 0; i < 7; i++ {
-					w := model.WeekdayHead(time.Date(2024, 1, 1+i, 0, 0, 0, 0, time.Local))
+					w := utils.WeekdayHead(time.Date(2024, 1, 1+i, 0, 0, 0, 0, time.Local))
 					ui.Box().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
 						ui.Text(w).Style(s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
 					})
@@ -84,7 +84,7 @@ func calendarGrid(a *app.App, first time.Time, month int) {
 func dayPill(a *app.App, year, month, day int) {
 	p := design.PaletteOf()
 	date := time.Date(year, time.Month(month), day, 0, 0, 0, 0, time.Local).
-		Format(model.DateLayout)
+		Format(utils.DateLayout)
 	has := func() bool { return a.HasEntries(date) }
 	today := func() bool { return date == a.Today.Get() }
 
@@ -95,7 +95,7 @@ func dayPill(a *app.App, year, month, day int) {
 		return p.OnSurfaceVariant
 	}
 	label := func() string {
-		text := model.DayLabel(year, time.Month(month), day)
+		text := utils.DayLabel(year, time.Month(month), day)
 		if has() {
 			text += locales.StudyHasEntries()
 		}

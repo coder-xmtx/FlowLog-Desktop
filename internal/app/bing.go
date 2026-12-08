@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"flowlog-desktop/internal/model"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -36,11 +36,11 @@ type bingMeta struct {
 func (m bingMeta) imageDay() string {
 	if len(m.EndDate) == 8 {
 		if t, err := time.Parse("20060102", m.EndDate); err == nil {
-			return t.Format(model.DateLayout)
+			return t.Format(utils.DateLayout)
 		}
 	}
 	// 解析失败，返回今天
-	return model.Today()
+	return utils.Today()
 }
 
 // 背景图的重试节奏：0 点刚过时必应可能还没换图，隔一会儿再问一次。
@@ -54,7 +54,7 @@ const (
 // 取图时如果必应还没有换到新一天，会先把旧图显示出来，并定时重试，
 // 直到拿到今天的图为止——否则 0 点后打开应用会一整天停在旧图上。
 func (a *App) LoadBackground() {
-	day := model.Today()
+	day := utils.Today()
 	if bmp, credit, ok := cachedBackground(day); ok {
 		a.BG.Set(bmp)
 		a.BGCopyright.Set(credit)
@@ -74,7 +74,7 @@ func (a *App) fetchBackgroundLoop() {
 	for attempt := 0; attempt <= bgRetryLimit; attempt++ {
 		bmp, credit, day, err := fetchBingImage()
 		a.publishBackground(bmp, credit, day, err)
-		if err == nil && day == model.Today() {
+		if err == nil && day == utils.Today() {
 			return
 		}
 		if attempt == bgRetryLimit {

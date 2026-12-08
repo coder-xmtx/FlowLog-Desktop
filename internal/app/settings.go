@@ -3,7 +3,7 @@ package app
 import (
 	"strings"
 
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/settings"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 
@@ -49,19 +49,19 @@ func (a *App) GreetingName() string {
 // 「跟随系统」时按当前实际显示的那一套取反。
 func (a *App) ToggleTheme() {
 	if a.EffectiveDarkNow() {
-		a.SetTheme(model.ThemeLight)
+		a.SetTheme(settings.ThemeLight)
 		return
 	}
-	a.SetTheme(model.ThemeDark)
+	a.SetTheme(settings.ThemeDark)
 }
 
 // EffectiveDarkNow 是给没有 Context 的调用点用的近似值：
 // 「跟随系统」时读上一帧实际用的深浅色（LastDark）。
 func (a *App) EffectiveDarkNow() bool {
 	switch a.Settings.Peek().Theme {
-	case model.ThemeLight:
+	case settings.ThemeLight:
 		return false
-	case model.ThemeDark:
+	case settings.ThemeDark:
 		return true
 	}
 	return a.LastDark.Peek()
@@ -69,7 +69,7 @@ func (a *App) EffectiveDarkNow() bool {
 
 // SetTheme 设置外观并落库（"dark" / "light" / "system"）。
 func (a *App) SetTheme(theme string) {
-	theme = model.NormalizeTheme(theme)
+	theme = settings.NormalizeTheme(theme)
 	st := a.Settings.Peek()
 	if theme == st.Theme {
 		return

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/features/settings"
 	"flowlog-desktop/internal/pages"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
@@ -27,9 +27,9 @@ func Root(a *app.App) {
 	// c 是在视图里取的，绑定里再用它读主题是安全的。
 	darkNow := func() bool {
 		switch a.Settings.Get().Theme {
-		case model.ThemeLight:
+		case settings.ThemeLight:
 			return false
-		case model.ThemeDark:
+		case settings.ThemeDark:
 			return true
 		}
 		return c.Theme().Dark
@@ -87,9 +87,9 @@ func Root(a *app.App) {
 // themeDark 报告视图创建时该用深色还是浅色。
 func themeDark(a *app.App) bool {
 	switch a.Settings.Peek().Theme {
-	case model.ThemeLight:
+	case settings.ThemeLight:
 		return false
-	case model.ThemeDark:
+	case settings.ThemeDark:
 		return true
 	}
 	return ui.Current().Theme().Dark
