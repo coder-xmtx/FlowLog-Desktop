@@ -34,33 +34,36 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/MyGo-v0.10.0-4C5BD4" alt="MyGo v0.10.0">
-  <img src="https://img.shields.io/badge/Go-1.27-00add8" alt="Go 1.27">
+  <img src="https://img.shields.io/badge/MyGo-v1.0.0--beta.6-4C5BD4" alt="MyGo v0.10.0">
+  <img src="https://img.shields.io/badge/Go-1.27-00add8?logo=go" alt="Go 1.27.3">
   <img src="https://img.shields.io/badge/license-MIT-2f855a" alt="License MIT">
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-444" alt="Platforms Windows | macOS | Linux">
   <img src="https://img.shields.io/badge/Agent-DeepSeek_Harness-blue?logo=deepseek" alt="Agent DeepSeek Harness">
 </p>
 
-流记使用 [MyGo](https://mygo.run) 的原生 UI 模式编写：界面由 Go 代码描述，由 MyGo 在 GPU 上绘制，不加载 WebView 。
+<p align="center">
+<sub> 流记使用 <a href="https://mygo.run">MyGo</a> 的原生 UI 编写 </sub>
+<br />
+<sub> UI 采用类 Material Design 3 风格 </sub>
+</p>
 
-UI 界面采用类 Material Design 3 风格：主色、容器层级、圆角与动效都按 MD3 的角色划分。
+![首页](docs/Image/home.zh.png)
 
 ## ◈ 功能
 
-| 模块   | 说明                                                                                                                         |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| 首页   | 每日寄语（背景为必应每日一图）、连续记录天数、今日要点、待办提醒（今天与明天到期）                                           |
-| 学记   | 按日期倒序的记录卡片；一条记录包含科目、章、节、若干要点与备注，可标记要点为已复习；支持按科目筛选与全文搜索，命中的字带高亮 |
-| 随笔   | 按日期倒序的一列随笔，记录每天真正想写下的东西；支持搜索、编辑与删除，和学记互不影响                                         |
-| 待办   | 全部待办列表；可为每条设置截止日期，按截止日期排序；支持勾选、复制、删除（可撤销）、按状态筛选                               |
-| 侧边栏 | 今天记录了多少条、还有多少待办；月历中标出有记录的日子，点一天直接跳到那一天的学记                                           |
-| 设置   | 称呼、明暗模式、界面语言（中文 / English）、数据备份与恢复、自动备份、快捷键、关于与版本更新                                 |
-| 窗口   | 自绘标题栏：左侧当前时间，右上角最小化 / 最大化 / 关闭；整条可拖动，双击最大化                                               |
+| 模块   | 说明                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| 首页   | 每日寄语、每日一图、连续记录天数、今日要点、待办提醒（今天与明天到期）                         |
+| 学记   | 按日期倒序的记录卡片；一条记录包含科目、章、节、若干要点与备注，支持按科目筛选与全文搜索       |
+| 随笔   | 按日期倒序的一列随笔，记录每天真正想写下的东西；支持搜索、编辑与删除，和学记互不影响           |
+| 待办   | 全部待办列表；可为每条设置截止日期，按截止日期排序；支持勾选、复制、删除（可撤销）、按状态筛选 |
+| 侧边栏 | 月历中标出有记录的日子，点一天直接跳到那一天的学记                                             |
+| 设置   | 称呼、明暗模式、界面语言（中文 / English）、数据备份与恢复、自动备份、快捷键、关于与版本更新   |
 
 ## ◈ 开发与构建
 
-详见 [文档](docs/Development/zh-CN.md)
+详见 [文档](docs/Development/zh.md)
 
 ## ◈ 许可
 
-[MIT](LICENSE)
+[MIT](LICENSE) License

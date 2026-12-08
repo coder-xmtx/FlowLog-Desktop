@@ -20,10 +20,11 @@ feature 文件夹之间平级隔离，不允许相互 import，需要共享的�
 internal/
 ├── app/                  # 组装层（只负责启动、路由、依赖注入）
 ├── shared/               # 共享层
-│   ├── db/               # 数据库连接
+│   ├── database/         # 数据库连接
 │   ├── lang/             # 多语言
 │   ├── design/           # 颜色、字体、间距（纯样式）
-│   └── components/       # 通用组件（TopBar、Sidebar、Button 等，不含业务）
+│   ├── utils/            # 工具函数
+│   └── components/       # 通用组件
 ├── features/             # 核心业务层（垂直切片）
 │   ├── todo/             # 待办（实体、SQL、服务、UI 页面）
 │   ├── note/             # 学记

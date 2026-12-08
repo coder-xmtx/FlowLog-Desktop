@@ -1,5 +1,8 @@
 # Development and Construction
 
+> [!warning]
+> The development documentation has not been updated yet, and some of its contents are no longer suitable for the current version
+
 ## ◈ Requirements
 
 - Go 1.27 or later
