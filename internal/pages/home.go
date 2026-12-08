@@ -9,9 +9,10 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 
@@ -130,7 +131,7 @@ func hero(a *app.App) {
 	box.Children(func() {
 		ui.Show(func() bool { return a.BG.Get() != nil }, func() {
 			// 绝对定位 + 负 ZIndex：照片与压暗层垫在正文下面。
-			ui.Image(func() ui.ImageSource { return a.BG.Get() }).Style(
+			ui.Image(func() ui.ImageSource { return a.BG.Get() }).Fit(ui.Cover).Style(
 				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0), s.ZIndex(-3),
 			)
 			ui.Box().Style(
@@ -215,11 +216,11 @@ func todayLearning(a *app.App) ui.Element {
 	p := design.PaletteOf()
 	const max = 3
 
-	return design.SectionCard(locales.HomeWhatLearned(), "", func() {
+	return components.SectionCard(locales.HomeWhatLearned(), "", func() {
 		ui.Dynamic(func() {
 			today := a.DayShown(a.Today.Get())
 			if len(today.Entries) == 0 {
-				design.EmptyState(icon.Book, locales.HomeNoEntriesYet(),
+				components.EmptyState(icon.Book, locales.HomeNoEntriesYet(),
 					locales.StudyRecordHint(), locales.StudyWriteToday(), func() {
 						a.OpenEditor(a.Today.Peek(), "")
 					})
@@ -232,8 +233,8 @@ func todayLearning(a *app.App) ui.Element {
 				}
 				ui.Column().Style(s.Gap(5)).Children(func() {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-						design.Chip(e.Subject, design.TonePrimary)
-						if topic := design.TopicLine(e); topic != "" {
+						components.Chip(e.Subject, components.TonePrimary)
+						if topic := model.TopicLine(e); topic != "" {
 							ui.Text(topic).Style(s.FontSize(design.FontSmall),
 								s.TextColor(p.OnSurfaceVariant), s.SingleLine(true), s.Grow(1))
 						}
@@ -258,7 +259,7 @@ func todayLearning(a *app.App) ui.Element {
 		})
 
 		ui.Row().Children(func() {
-			design.TextButton("view-all-study", locales.StudyViewAll(), func() {
+			components.TextButton("view-all-study", locales.StudyViewAll(), func() {
 				a.Router.Push("/study")
 			})
 		})
@@ -269,14 +270,14 @@ func todayLearning(a *app.App) ui.Element {
 func dueCard(a *app.App) ui.Element {
 	p := design.PaletteOf()
 
-	return design.SectionCard(locales.TodoReminders(), "", func() {
+	return components.SectionCard(locales.TodoReminders(), "", func() {
 		ui.Dynamic(func() {
 			today := a.Today.Get()
 			due := model.DueSoon(a.Todos.Get(), today)
 			if len(due) == 0 {
 				ui.Text(locales.TodoNoDueSoon()).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
 				ui.Row().Children(func() {
-					design.TonalButton("goto-todo", locales.HomeViewTodos(), nil, func() { a.Router.Push("/todo") })
+					components.TonalButton("goto-todo", locales.HomeViewTodos(), nil, func() { a.Router.Push("/todo") })
 				})
 				return
 			}
@@ -296,7 +297,7 @@ func dueCard(a *app.App) ui.Element {
 				ui.Text(locales.TodoPending(len(due))).Style(
 					s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 				ui.Spacer()
-				design.TextButton("all-todos", locales.TodoAll(), func() { a.Router.Push("/todo") })
+				components.TextButton("all-todos", locales.TodoAll(), func() { a.Router.Push("/todo") })
 			})
 		})
 	})
@@ -313,7 +314,7 @@ func dueRow(a *app.App, todo model.Todo, today string) {
 	)
 	row.Children(func() {
 		cb := ui.NewSignal(todo.Done)
-		design.Checkbox("home-cb-"+id, cb, todo.Text)
+		components.Checkbox("home-cb-"+id, cb, todo.Text)
 		ui.Watch(cb.Get, func(done bool, _ bool) {
 			if i := a.TodoIndex(id); i >= 0 {
 				t := a.Todos.Peek()[i]
@@ -334,14 +335,14 @@ func dueRow(a *app.App, todo model.Todo, today string) {
 		}
 
 		state := todo.DueStateOf(today)
-		tone := design.ToneNeutral
+		tone := components.ToneNeutral
 		switch state {
 		case model.DueOverdue:
-			tone = design.ToneError
+			tone = components.ToneError
 		case model.DueToday:
-			tone = design.TonePrimary
+			tone = components.TonePrimary
 		}
-		design.Chip(todo.DueLabel(today), tone)
+		components.Chip(todo.DueLabel(today), tone)
 	})
 }
 

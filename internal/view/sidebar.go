@@ -4,8 +4,9 @@ import (
 	"strconv"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -87,7 +88,7 @@ func navItem(a *app.App, path string, icon *ui.SVG, label func() string, badge f
 		ui.Text(label).Style(s.FontSize(design.FontBody), s.FontWeight(s.Bold),
 			s.TextColor(fg), s.Grow(1), s.SingleLine(true))
 		ui.Show(func() bool { return badge() > 0 }, func() {
-			design.Chip(func() string { return strconv.Itoa(badge()) }, design.ToneSecondary)
+			components.Chip(func() string { return strconv.Itoa(badge()) }, components.ToneSecondary)
 		})
 	})
 	item.OnClick(func() { a.Router.Push(path) })
@@ -103,7 +104,7 @@ func sidebarFooter(a *app.App) {
 			if !a.Dark.Get() {
 				icon_now, label, tip = icon.Moon, locales.SettingsThemeDark(), locales.SettingsSwitchToDark()
 			}
-			design.IconButton("theme-toggle", tip, icon_now, a.ToggleTheme)
+			components.IconButton("theme-toggle", tip, icon_now, a.ToggleTheme)
 			ui.Text(label).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
 		})
 		ui.Spacer()

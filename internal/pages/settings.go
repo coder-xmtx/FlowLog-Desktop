@@ -4,9 +4,10 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
 
@@ -17,7 +18,7 @@ import (
 // Settings 是设置页：外观、账户与数据；关于本应用的信息在最后
 func Settings(a *app.App) {
 	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-		design.PageHeader(locales.SettingsTitle(), func() string {
+		components.PageHeader(locales.SettingsTitle(), func() string {
 			return locales.SettingsAppearanceDescription()
 		}, nil)
 
@@ -35,7 +36,7 @@ func Settings(a *app.App) {
 // settingsAccount 是称呼。
 func settingsAccount(a *app.App) {
 	p := design.PaletteOf()
-	design.SectionCard(locales.SettingsAccount(), "", func() {
+	components.SectionCard(locales.SettingsAccount(), "", func() {
 		name := ui.NewSignal(a.Settings.Peek().UserName)
 		ui.Watch(func() string { return a.Settings.Get().UserName }, func(v, _ string) {
 			if name.Peek() != v {
@@ -57,7 +58,7 @@ func settingsAccount(a *app.App) {
 			in.OnSubmit(save)
 			in.Label(locales.SettingsDisplayName()).Key("settings-name").
 				Style(s.Height(design.ControlHeight), s.Grow(1))
-			design.FilledButton("save-name", locales.CommonSave(), nil, save)
+			components.FilledButton("save-name", locales.CommonSave(), nil, save)
 		})
 		ui.Text(locales.SettingsDisplayNameDescription()).Style(
 			s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
@@ -89,7 +90,7 @@ func themeAt(i int) string {
 // settingsAppearance 是深色 / 浅色 / 跟随系统。
 func settingsAppearance(a *app.App) {
 	p := design.PaletteOf()
-	design.SectionCard(locales.SettingsAppearance(), "", func() {
+	components.SectionCard(locales.SettingsAppearance(), "", func() {
 		choice := ui.NewSignal(themeIndex(a.Settings.Peek().Theme))
 		ui.Watch(func() string { return a.Settings.Get().Theme }, func(v, _ string) {
 			if i := themeIndex(v); choice.Peek() != i {
@@ -114,7 +115,7 @@ func settingsAppearance(a *app.App) {
 // settingsLanguage 是界面语言：中文（默认）与英文。
 func settingsLanguage(a *app.App) {
 	p := design.PaletteOf()
-	design.SectionCard(locales.SettingsLanguage(), "", func() {
+	components.SectionCard(locales.SettingsLanguage(), "", func() {
 		choice := ui.NewSignal(0)
 		if a.Settings.Peek().Language == lang.English {
 			choice.Set(1)
@@ -152,7 +153,7 @@ func settingsData(a *app.App) {
 	p := design.PaletteOf()
 	path := a.Store.Path()
 
-	design.SectionCard(locales.SettingsData(), locales.SettingsLocalDB(), func() {
+	components.SectionCard(locales.SettingsData(), locales.SettingsLocalDB(), func() {
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Text(func() string {
 				days, entries, points, todos := a.Summary()
@@ -169,15 +170,15 @@ func settingsData(a *app.App) {
 				ui.Text(path).Style(s.FontSize(design.FontCaption), s.Font("monospace"),
 					s.SingleLine(true), s.TextColor(p.OnSurfaceVariant)).Selectable().Tooltip(path)
 			})
-			design.OutlinedButton("copy-db-path", locales.CommonCopyPath(), icon.Copy, func() {
+			components.OutlinedButton("copy-db-path", locales.CommonCopyPath(), icon.Copy, func() {
 				c.WriteClipboard(path)
 				a.Toast(locales.CommonPathCopied(), path)
 			})
 		})
 
 		ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
-			design.OutlinedButton("export-backup", locales.BackupExport(), icon.Download, a.ExportBackup)
-			design.OutlinedButton("restore-backup", locales.BackupRestore(), icon.Upload, a.ChooseBackup)
+			components.OutlinedButton("export-backup", locales.BackupExport(), icon.Download, a.ExportBackup)
+			components.OutlinedButton("restore-backup", locales.BackupRestore(), icon.Upload, a.ChooseBackup)
 		})
 
 		ui.Text(locales.BackupDescription()).Style(
@@ -190,7 +191,7 @@ func settingsData(a *app.App) {
 // autoBackupRow 是「自动备份」那一块：开关、保留份数、最近一次备份与手动备份。
 func autoBackupRow(a *app.App) {
 	p := design.PaletteOf()
-	design.Divider()
+	components.Divider()
 
 	auto := ui.NewSignal(a.Settings.Peek().AutoBackup)
 	keep := ui.NewSignal(float64(a.Settings.Peek().BackupKeep))
@@ -245,7 +246,7 @@ func autoBackupRow(a *app.App) {
 	ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 		ui.Text(status).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant),
 			s.SingleLine(true), s.Grow(1)).Tooltip(dir)
-		design.TextButton("backup-now", locales.BackupNow(), a.BackupNow)
+		components.TextButton("backup-now", locales.BackupNow(), a.BackupNow)
 	})
 }
 
@@ -259,7 +260,7 @@ func settingsShortcuts() {
 		{app.CmdName + " + Enter", locales.StudySaveCurrentEntry()},
 		{"Esc", locales.CommonCloseDialog()},
 	}
-	design.SectionCard(locales.SettingsShortcuts(), "", func() {
+	components.SectionCard(locales.SettingsShortcuts(), "", func() {
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			for _, k := range keys {
 				design.KVRow(k.Key, func() {
@@ -273,7 +274,7 @@ func settingsShortcuts() {
 // settingsAbout 是应用信息与更新。
 func settingsAbout(a *app.App) {
 	p := design.PaletteOf()
-	design.SectionCard(locales.SettingsAbout(), "", func() {
+	components.SectionCard(locales.SettingsAbout(), "", func() {
 		ui.Row().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
 			if bmp := app.Icon(); bmp != nil {
 				ui.Image(bmp).Style(s.Width(56), s.Height(56), s.NoShrink(true))
@@ -285,14 +286,14 @@ func settingsAbout(a *app.App) {
 						// 中文界面下补一行英文名；英文界面下它和上面那行重复。
 						ui.Text(app.NameEn).Style(s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 					})
-					design.Chip("v"+app.Version, design.TonePrimary)
+					components.Chip("v"+app.Version, components.TonePrimary)
 				})
 				ui.Text(locales.QuoteFlowDescription()).Style(
 					s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 			})
 		})
 
-		design.Divider()
+		components.Divider()
 
 		design.KVRow(locales.AppAuthor(), func() {
 			ui.Text(app.Author).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
@@ -312,7 +313,7 @@ func settingsAbout(a *app.App) {
 				Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
 		})
 
-		design.Divider()
+		components.Divider()
 		updateRow(a)
 	})
 }
@@ -350,13 +351,13 @@ func updateRow(a *app.App) {
 			version := a.Update.Version.Get()
 			switch {
 			case !app.UpdateSupported():
-				b := design.OutlinedButton("check-update", locales.UpdateCheck(), nil, nil)
+				b := components.OutlinedButton("check-update", locales.UpdateCheck(), nil, nil)
 				b.Disabled(true)
 			case installing:
 				// 检查按钮变成「更新中」，进度条只留下面那一条。
-				design.BusyButton(locales.UpdateUpdating())
+				components.BusyButton(locales.UpdateUpdating())
 			case version != "":
-				design.FilledButton("install-update", locales.UpdateInstallRestart(), nil, a.InstallUpdate)
+				components.FilledButton("install-update", locales.UpdateInstallRestart(), nil, a.InstallUpdate)
 			default:
 				label := func() string {
 					if a.Update.Checking.Get() {
@@ -364,7 +365,7 @@ func updateRow(a *app.App) {
 					}
 					return locales.UpdateCheck()
 				}
-				b := design.OutlinedButton("check-update", label, nil, func() { a.CheckUpdates(true) })
+				b := components.OutlinedButton("check-update", label, nil, func() { a.CheckUpdates(true) })
 				b.Disabled(func() bool { return a.Update.Checking.Get() })
 			}
 		})

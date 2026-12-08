@@ -4,8 +4,8 @@ import (
 	"time"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"

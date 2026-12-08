@@ -2,7 +2,8 @@ package view
 
 import (
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
+	"flowlog-desktop/internal/shared/components"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -12,17 +13,17 @@ import (
 // ConfirmDialog 是全局的确认框：删除记录、恢复备份都用它。
 func ConfirmDialog(a *app.App) {
 	p := design.PaletteOf()
-	design.Dialog(a.Confirm.Open, func() {
+	components.Dialog(a.Confirm.Open, func() {
 		ui.Text(a.Confirm.Title).Style(
 			s.FontSize(design.FontHeading), s.FontWeight(600), s.TextColor(p.OnSurface))
 		ui.Text(a.Confirm.Message).Style(
 			s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.55))
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 0, 0)).Children(func() {
 			ui.Spacer()
-			design.TextButton("confirm-cancel", locales.CommonCancel(), func() {
+			components.TextButton("confirm-cancel", locales.CommonCancel(), func() {
 				a.Confirm.Open.Set(false)
 			})
-			design.FilledButton("confirm-yes", a.Confirm.Yes, nil, func() {
+			components.FilledButton("confirm-yes", a.Confirm.Yes, nil, func() {
 				a.Confirm.Open.Set(false)
 				if f := a.Confirm.YesFunc; f != nil {
 					f()
@@ -58,7 +59,7 @@ func onboardingDialog(a *app.App) {
 	p := design.PaletteOf()
 	ob := &a.Onboarding
 
-	design.Dialog(ob.Open, func() {
+	components.Dialog(ob.Open, func() {
 		ui.Column().Style(s.Width(420), s.Gap(16)).Children(func() {
 			ui.Column().Style(s.Gap(6)).Children(func() {
 				ui.Text(locales.HomeLetGetAcquainted()).Style(
@@ -87,9 +88,9 @@ func onboardingDialog(a *app.App) {
 			})
 
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				design.TextButton("onboarding-skip", locales.CommonSkip(), a.SkipOnboarding)
+				components.TextButton("onboarding-skip", locales.CommonSkip(), a.SkipOnboarding)
 				ui.Spacer()
-				design.FilledButton("onboarding-start", locales.HomeGetStarted(), nil, a.FinishOnboarding)
+				components.FilledButton("onboarding-start", locales.HomeGetStarted(), nil, a.FinishOnboarding)
 			})
 		})
 	})

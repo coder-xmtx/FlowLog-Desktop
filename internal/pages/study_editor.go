@@ -2,9 +2,10 @@ package pages
 
 import (
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -37,7 +38,7 @@ func studyEditor(a *app.App) {
 
 	size := ui.Current().Size()
 
-	design.Dialog(ed.Open, func() {
+	components.Dialog(ed.Open, func() {
 		// 表单高度跟着窗口走：窗口矮时表单自己滚动，按钮始终留在底部。
 		formHeight := func() s.Length {
 			h := size.Get().Height - 360
@@ -55,7 +56,7 @@ func studyEditor(a *app.App) {
 				ui.Spacer()
 				ui.Text(app.CmdName+locales.CommonSaveShortcut()).Style(
 					s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
-				design.IconButton("close-editor", locales.CommonClose(), icon.Close, func() {
+				components.IconButton("close-editor", locales.CommonClose(), icon.Close, func() {
 					ed.Open.Set(false)
 				})
 			})
@@ -142,17 +143,17 @@ func studyEditor(a *app.App) {
 				})
 			})
 
-			design.Divider()
+			components.Divider()
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				if editing {
-					design.DangerTextButton("delete-entry", locales.CommonDeleteThis(), func() {
+					components.DangerTextButton("delete-entry", locales.CommonDeleteThis(), func() {
 						ed.Open.Set(false)
 						a.AskDeleteEntry(date, ed.EntryID)
 					})
 				}
 				ui.Spacer()
-				design.TextButton("cancel-editor", locales.CommonCancel(), func() { ed.Open.Set(false) })
-				design.FilledButton("save-editor", locales.CommonSave(), nil, a.SaveEditor)
+				components.TextButton("cancel-editor", locales.CommonCancel(), func() { ed.Open.Set(false) })
+				components.FilledButton("save-editor", locales.CommonSave(), nil, a.SaveEditor)
 			})
 		})
 

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	design "flowlog-desktop/internal/design"
+	design "flowlog-desktop/internal/shared/design"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"

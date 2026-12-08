@@ -4,10 +4,12 @@ import (
 	"strings"
 
 	"flowlog-desktop/internal/app"
-	"flowlog-desktop/internal/design"
 	"flowlog-desktop/internal/model"
+	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -19,7 +21,7 @@ import (
 // 命中的文字用琥珀色标出来。
 func Study(a *app.App) {
 	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-		design.PageHeader(locales.StudyTitle(), func() string {
+		components.PageHeader(locales.StudyTitle(), func() string {
 			if a.HasFilter() {
 				return a.FilterSummary()
 			}
@@ -27,7 +29,7 @@ func Study(a *app.App) {
 		}, func() {
 			subjectSelect(a)
 			searchField(a)
-			design.FilledButton("study-add", locales.StudyWrite(), icon.Plus, func() {
+			components.FilledButton("study-add", locales.StudyWrite(), icon.Plus, func() {
 				a.OpenEditor(a.Today.Peek(), "")
 			})
 		})
@@ -38,10 +40,10 @@ func Study(a *app.App) {
 		ui.ScrollView().Style(s.Grow(1), s.Padding(2, 32, 26), s.Gap(16)).Children(func() {
 			ui.Show(func() bool { return len(rows.Get()) == 0 }, func() {
 				ui.Show(func() bool { return a.HasFilter() }, func() {
-					design.EmptyState(icon.Search, locales.StudyNoMatching(),
+					components.EmptyState(icon.Search, locales.StudyNoMatching(),
 						locales.StudyTryDifferentKeyword(), locales.StudyClearFilters(), a.ClearFilters)
 				}, func() {
-					design.EmptyState(icon.Book, locales.StudyNoEntries(),
+					components.EmptyState(icon.Book, locales.StudyNoEntries(),
 						locales.StudyRecordHint(), locales.StudyWriteToday(), func() {
 							a.OpenEditor(a.Today.Peek(), "")
 						})
@@ -152,7 +154,7 @@ func dayCard(a *app.App, date string) ui.Element {
 					ui.Text(model.Weekday(model.MustDate(date))).Style(
 						s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 					if rel != "" {
-						design.Chip(rel, design.TonePrimary)
+						components.Chip(rel, components.TonePrimary)
 					}
 					if points > 0 {
 						text := locales.StudyPointsCount(points)
@@ -163,7 +165,7 @@ func dayCard(a *app.App, date string) ui.Element {
 					}
 					ui.Spacer()
 					// 删除整天：悬停在卡片上时浮现。
-					design.IconButton("del-"+date, locales.StudyDeleteDayEntries(), icon.Trash, func() {
+					components.IconButton("del-"+date, locales.StudyDeleteDayEntries(), icon.Trash, func() {
 						a.AskDeleteDay(date)
 					})
 				})
@@ -176,7 +178,7 @@ func dayCard(a *app.App, date string) ui.Element {
 
 				for n, e := range day.Entries {
 					if n > 0 {
-						design.Divider()
+						components.Divider()
 					}
 					entryBlock(a, date, e, q)
 				}
@@ -194,9 +196,9 @@ func entryBlock(a *app.App, date string, e model.Entry, q string) {
 
 	ui.Column().Key("entry-"+e.ID).Style(s.Gap(9), s.Hover(s.Padding(2))).Children(func() {
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			design.Chip(e.Subject, design.TonePrimary)
+			components.Chip(e.Subject, components.TonePrimary)
 
-			if topic := design.TopicLine(e); topic != "" {
+			if topic := model.TopicLine(e); topic != "" {
 				highlightedText(topic, q, design.FontSmall, p.OnSurfaceVariant).
 					Style(s.SingleLine(true), s.Grow(1))
 			} else {
@@ -206,7 +208,7 @@ func entryBlock(a *app.App, date string, e model.Entry, q string) {
 			if e.Minutes > 0 {
 				ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
 					ui.Icon(icon.Clock).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
-					ui.Text(design.FormatMinutes(e.Minutes)).Style(
+					ui.Text(utils.FormatMinutes(e.Minutes)).Style(
 						s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 				})
 			}
@@ -214,7 +216,7 @@ func entryBlock(a *app.App, date string, e model.Entry, q string) {
 				ui.Text(e.At).Style(s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 			}
 
-			design.IconButton("edit-entry-"+e.ID, locales.StudyEditEntry(), icon.Pen, func() {
+			components.IconButton("edit-entry-"+e.ID, locales.StudyEditEntry(), icon.Pen, func() {
 				a.OpenEditor(date, e.ID)
 			})
 		})
@@ -251,8 +253,8 @@ func pointRow(a *app.App, date, entryID string, pt model.Point, q string) {
 		ui.Watch(done.Get, func(v bool, _ bool) {
 			a.SetPointDone(date, entryID, pt.ID, v)
 		})
-		cb := design.Checkbox("pt-"+pt.ID, done, pt.Text).Tooltip(locales.StudyMarkReviewed())
-		cb.Style(s.Margin(design.CheckboxOffset(), 0, 0, 0))
+		cb := components.Checkbox("pt-"+pt.ID, done, pt.Text).Tooltip(locales.StudyMarkReviewed())
+		cb.Style(s.Margin(components.CheckboxOffset(), 0, 0, 0))
 
 		color := func() s.Color {
 			if done.Get() {

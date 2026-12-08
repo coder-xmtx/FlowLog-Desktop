@@ -3,7 +3,7 @@ package pages
 import (
 	"testing"
 
-	design "flowlog-desktop/internal/design"
+	design "flowlog-desktop/internal/shared/design"
 
 	s "github.com/egoist/mygo/style"
 )

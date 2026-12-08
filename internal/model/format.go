@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"flowlog-desktop/internal/shared/lang"
@@ -84,4 +85,9 @@ func RelativeDay(s string) string {
 // DayLabel 是月历里一天的读屏文字：「11 月 13 日」或 "Nov 13"。
 func DayLabel(year int, month time.Month, day int) string {
 	return DisplayDate(time.Date(year, month, day, 0, 0, 0, 0, time.Local).Format(DateLayout))
+}
+
+// TopicLine 把章、节拼成一行面包屑文本。
+func TopicLine(e Entry) string {
+	return strings.Join(e.TopicParts(), "  >>  ")
 }
