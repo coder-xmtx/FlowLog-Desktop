@@ -48,7 +48,7 @@ func (a *App) CheckUpdates(manual bool) {
 			case err != nil && manual:
 				a.Update.Err.Set(UpdateErrText(err))
 			case up == nil && manual:
-				a.Toast(locales.UpdateLatest(), locales.UpdateCurrentVersion(Version))
+				a.Toast(locales.UpdateLatest(), locales.UpdateCurrentVersion(mygo.App.Version()))
 			case up != nil:
 				a.Update.Version.Set(up.Version)
 				a.Update.Notes.Set(up.Notes)

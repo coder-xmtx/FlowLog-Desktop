@@ -9,6 +9,7 @@ import (
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/platform"
 	"flowlog-desktop/internal/shared/utils"
 
 	s "github.com/egoist/mygo/style"
@@ -126,7 +127,7 @@ func noteEditor(a *app.App) {
 				ui.Text(title).Style(s.FontSize(design.FontHeading), s.FontWeight(600),
 					s.TextColor(p.OnSurface), s.SingleLine(true))
 				ui.Spacer()
-				ui.Text(app.CmdName+locales.CommonSaveShortcut()).Style(
+				ui.Text(platform.CmdName+locales.CommonSaveShortcut()).Style(
 					s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
 				components.IconButton("close-note-editor", locales.CommonClose(), icon.Close, func() {
 					ed.Open.Set(false)

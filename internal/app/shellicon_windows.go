@@ -22,10 +22,10 @@ func refreshShellIcons() {
 		return
 	}
 	marker := filepath.Join(dir, "last-version")
-	if prev, err := os.ReadFile(marker); err == nil && strings.TrimSpace(string(prev)) == Version {
+	if prev, err := os.ReadFile(marker); err == nil && strings.TrimSpace(string(prev)) == mygo.App.Version() {
 		return
 	}
-	if err := os.WriteFile(marker, []byte(Version), 0o644); err != nil {
+	if err := os.WriteFile(marker, []byte(mygo.App.Version()), 0o644); err != nil {
 		return
 	}
 	shChangeNotify := syscall.NewLazyDLL("shell32.dll").NewProc("SHChangeNotify")

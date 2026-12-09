@@ -37,3 +37,23 @@ internal/
 ```
 
 边做边改，共勉。
+
+```txt
+internal/features/todo/
+├── entity.go       # 1. 纯数据与本地逻辑（原 model/model.go 里的 Todo 结构体）
+├── repository.go   # 2. 接口契约（定义需要什么数据库操作，不写具体 SQL）
+├── service.go      # 3. 业务用例（核心逻辑，比如“新增待办”、“切换完成状态”）
+├── sqlite_repo.go  # 4. 数据实现（原来 store 里的 SQL 语句）
+├── schema.go       # 5. 表结构（建表语句，暴露 Migrate(db) 函数）
+└── page.go         # 6. 页面视图（MyGo UI，只负责渲染和调 service）
+```
+
+page.go ➡️ service.go ➡️ repository.go ⬅️ sqlite_repo.go
+
+page 只知道 service。
+
+service 只知道接口 repository。
+
+sqlite_repo 负责实现接口，把 SQL 变成结构体。
+
+谁都不许反向 import。 比如 sqlite_repo.go 里绝不能出现 ui.Element。

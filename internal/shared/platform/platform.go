@@ -1,28 +1,10 @@
-package app
+package platform
 
 import (
+	"flowlog-desktop/internal/shared/lang/locales"
 	"runtime"
 	"runtime/debug"
 	"strings"
-	"sync"
-
-	"flowlog-desktop/internal/shared/lang/locales"
-	"flowlog-desktop/resources"
-
-	"github.com/egoist/mygo/ui"
-)
-
-// 应用自述
-const (
-	// Version 与项目根目录 mygo.json 的 version 保持一致。
-	Version    = "0.6.1"
-	Name       = "流记"
-	NameEn     = "FlowLog"
-	Tagline    = "把每天的学习和思考，写成一条清晰的流"
-	Author     = "Mixsu"
-	RepoURL    = "https://github.com/coder-xmtx/FlowLog-Desktop"
-	License    = "MIT"
-	UpdateHost = "GitHub Releases"
 )
 
 // CmdName 是平台上的快捷键修饰键写法，用于界面上的提示文字
@@ -32,18 +14,6 @@ var CmdName = func() string {
 	}
 	return "Ctrl"
 }()
-
-// iconOnce 让应用图标只在第一次用到时解码一次
-var iconOnce = sync.OnceValue(func() *ui.Bitmap {
-	bmp, err := ui.DecodeBitmap(resources.Icon)
-	if err != nil {
-		return nil
-	}
-	return bmp
-})
-
-// Icon 返回应用图标的位图，失败时为 nil（界面会退回色块）。
-func Icon() *ui.Bitmap { return iconOnce() }
 
 // MyGoVersion 从构建信息里读出实际链接进来的 MyGo 版本，不写死。
 func MyGoVersion() string {

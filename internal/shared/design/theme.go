@@ -7,49 +7,46 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// 字号阶梯（Material 3 的 type scale 裁剪到桌面端需要的几档）。
+// 字号阶梯（Material 3 的 type scale 裁剪到桌面端需要的几档）
 //
 // 层次来自「字号 + 字重」：大标题 32/600，页面标题 26/600，区块标题 16/600，
 // 正文 14/400，说明 12/400，极小号 11/500。不要再在控件上写裸数字。
 const (
-	// FontDisplay 是首页问候语。
+	// FontDisplay 是首页问候语
 	FontDisplay float32 = 32
-	// FontTitle 是页面标题。
+	// FontTitle 是页面标题
 	FontTitle float32 = 26
-	// FontHero 是寄语、统计数字。
+	// FontHero 是寄语、统计数字
 	FontHero float32 = 24
-	// FontHeading 是弹窗标题。
+	// FontHeading 是弹窗标题
 	FontHeading float32 = 20
-	// FontLead 是区块标题、空状态标题。
+	// FontLead 是区块标题、空状态标题
 	FontLead float32 = 16
-	// FontBody 是正文：要点、待办、备注。
+	// FontBody 是正文：要点、待办、备注
 	FontBody float32 = 14
-	// FontSmall 是次要正文：科目、日期、设置项的值。
+	// FontSmall 是次要正文：科目、日期、设置项的值
 	FontSmall float32 = 13
-	// FontCaption 是说明文字、徽标、按钮里的小字。
+	// FontCaption 是说明文字、徽标、按钮里的小字
 	FontCaption float32 = 12
-	// FontTiny 是极小号：日历、版本号、字段标签。
+	// FontTiny 是极小号：日历、版本号、字段标签
 	FontTiny float32 = 11
 )
 
-// 圆角阶梯（Material 3 的 shape scale）。
+// 圆角阶梯（Material 3 的 shape scale）
 const (
-	// RadiusXS 是芯片、小标签。
+	// RadiusXS 是芯片、小标签
 	RadiusXS float32 = 8
-	// RadiusSM 是输入框、图标按钮。
+	// RadiusSM 是输入框、图标按钮
 	RadiusSM float32 = 12
 	// RadiusMD 是卡片。
 	RadiusMD float32 = 20
-	// RadiusLG 是弹窗、大的图片容器。
+	// RadiusLG 是弹窗、大的图片容器
 	RadiusLG float32 = 28
-	// RadiusFull 是胶囊形按钮。
+	// RadiusFull 是胶囊形按钮
 	RadiusFull float32 = 999
 )
 
-// ControlHeight 是工具条里输入框、下拉框与按钮的统一高度。
-//
-// MyGo 的输入框默认按内容称高（约 33 DIP），比 40 的按钮矮一截，
-// 放在同一行里会参差不齐；这里统一成 40。
+// ControlHeight 是工具条里输入框、下拉框与按钮的统一高度
 const ControlHeight float32 = 40
 
 // Theme 把颜色板组装成 MyGo 的主题。

@@ -356,7 +356,7 @@ func (a *App) SetWindow(w *mygo.Window) {
 
 // SetReleaseNotes 传入 CHANGELOG.md 的内容，设置页会展示当前版本的说明。
 func (a *App) SetReleaseNotes(changelog string) {
-	a.ReleaseNotes.Set(ExtractReleaseNotes(changelog, Version))
+	a.ReleaseNotes.Set(ExtractReleaseNotes(changelog, mygo.App.Version()))
 }
 
 // ---------------------------------------------------------------- 日期与学记

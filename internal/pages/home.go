@@ -49,7 +49,7 @@ var quotes = []func() string{
 	locales.QuoteLearningCompound,
 }
 
-// QuoteOf 返回某个日期的寄语。
+// QuoteOf 返回某个日期的寄语
 func QuoteOf(date string) string {
 	t := utils.MustDate(date)
 	if t.IsZero() || len(quotes) == 0 {
@@ -58,7 +58,7 @@ func QuoteOf(date string) string {
 	return quotes[utils.DayNumber(t)%len(quotes)]()
 }
 
-// greetingByHour 按小时返回问候语。
+// greetingByHour 按小时返回问候语
 func greetingByHour(hour int) string {
 	switch {
 	case hour < 5:
@@ -81,16 +81,29 @@ func greetingByHour(hour int) string {
 func Home(a *app.App) {
 	p := design.PaletteOf()
 
-	ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-		ui.Column().Style(s.Padding(32, 32, 10), s.Gap(2)).Children(func() {
+	ui.Column().Style(
+		s.Grow(1),
+		s.MinWidth(0),
+	).Children(func() {
+		ui.Column().Style(
+			s.Padding(32, 32, 10),
+			s.Gap(2),
+		).Children(func() {
 			ui.Text(func() string { return greeting(a) }).Style(
-				s.FontSize(design.FontDisplay), s.FontWeight(600), s.LetterSpacing(-0.6),
-				s.SingleLine(true), s.TextColor(p.OnSurface),
+				s.FontSize(design.FontDisplay),
+				s.FontWeight(600),
+				s.LetterSpacing(-0.6),
+				s.SingleLine(true),
+				s.TextColor(p.OnSurface),
 			)
 			ui.Text(func() string {
 				today := a.Today.Get()
 				return utils.DisplayDateFull(today) + " · " + utils.Weekday(utils.MustDate(today))
-			}).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.SingleLine(true))
+			}).Style(
+				s.FontSize(design.FontBody),
+				s.TextColor(p.OnSurfaceVariant),
+				s.SingleLine(true),
+			)
 		})
 
 		ui.ScrollView().Scrollbars(false).Style(s.Grow(1), s.Padding(6, 32, 28), s.Gap(18)).Children(func() {
@@ -116,7 +129,7 @@ func Home(a *app.App) {
 	})
 }
 
-// greeting 给问候语加上称呼。
+// greeting 给问候语加上称呼
 func greeting(a *app.App) string {
 	g := greetingByHour(a.Now.Get().Hour())
 	if name := a.GreetingName(); name != "" {
@@ -128,16 +141,24 @@ func greeting(a *app.App) string {
 // hero 是首页顶部的大卡片：必应每日一图；图没到或取不到时用品牌渐变兜底。
 func hero(a *app.App) {
 	p := design.PaletteOf()
-	box := ui.Box().Style(s.Height(228), s.Radius(design.RadiusLG), s.Overflow(s.Clip))
+	box := ui.Box().Style(
+		s.Height(220),
+		s.Radius(design.RadiusLG),
+		s.Overflow(s.Clip),
+	)
 
 	box.Children(func() {
 		ui.Show(func() bool { return a.BG.Get() != nil }, func() {
 			// 绝对定位 + 负 ZIndex：照片与压暗层垫在正文下面。
 			ui.Image(func() ui.ImageSource { return a.BG.Get() }).Fit(ui.Cover).Style(
-				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0), s.ZIndex(-3),
+				s.Position(s.Absolute),
+				s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+				s.ZIndex(-3),
 			)
 			ui.Box().Style(
-				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0), s.ZIndex(-2),
+				s.Position(s.Absolute),
+				s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+				s.ZIndex(-2),
 				ui.GradientFill(ui.LinearGradient{From: s.Transparent, To: s.RGBA(4, 8, 30, 0.74), Angle: 178}),
 			)
 			heroContent(a, true)
@@ -152,7 +173,7 @@ func hero(a *app.App) {
 	})
 }
 
-// heroContent 是卡片上的文字：标签、寄语、图片署名。
+// heroContent 是卡片上的文字：标签、寄语、图片署名
 //
 // 参数 onImage 为真时用白色文字（压在照片上），否则用主题文字色。
 func heroContent(a *app.App, onImage bool) {
@@ -164,26 +185,43 @@ func heroContent(a *app.App, onImage bool) {
 		creditColor = s.RGBA(255, 255, 255, 0.70)
 	}
 	ui.Column().Style(
-		s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.End), s.Padding(26, 28), s.Gap(10),
+		s.Width(s.Fill), s.Height(s.Fill),
+		s.Justify(s.End), s.Padding(26, 28),
+		s.Gap(10),
 	).Children(func() {
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(
+			s.Gap(6),
+			s.Align(s.Center),
+		).Children(func() {
 			ui.Icon(icon.Sparkle).Style(s.FontSize(design.FontSmall), s.TextColor(labelColor))
 			ui.Text(locales.HomeDailyQuote()).Style(
-				s.FontSize(design.FontCaption), s.FontWeight(600), s.LetterSpacing(1.2), s.TextColor(labelColor),
+				s.FontSize(design.FontCaption),
+				s.FontWeight(600),
+				s.LetterSpacing(1.2),
+				s.TextColor(labelColor),
 			)
 		})
 		ui.Text(func() string { return QuoteOf(a.Today.Get()) }).Style(
-			s.FontSize(design.FontHero), s.FontWeight(600), s.LineHeight(1.4),
-			s.TextColor(quoteColor), s.MaxWidth(680),
+			s.FontSize(design.FontHero),
+			s.FontWeight(600),
+			s.LineHeight(1.4),
+			s.TextColor(quoteColor),
+			s.MaxWidth(680),
 		)
 		ui.Show(func() bool { return a.BGCopyright.Get() != "" }, func() {
 			ui.Text(func() string { return locales.BgBingDailyImage(a.BGCopyright.Get()) }).Style(
-				s.FontSize(design.FontTiny), s.TextColor(creditColor), s.SingleLine(true), s.MaxWidth(680),
+				s.FontSize(design.FontTiny),
+				s.TextColor(creditColor),
+				s.SingleLine(true),
+				s.MaxWidth(680),
 			)
 		}, func() {
 			ui.Show(func() bool { return a.BGLoading.Get() }, func() {
 				ui.Text(locales.BgLoadingToday()).Style(
-					s.FontSize(design.FontTiny), s.TextColor(creditColor), s.SingleLine(true), s.MaxWidth(680),
+					s.FontSize(design.FontTiny),
+					s.TextColor(creditColor),
+					s.SingleLine(true),
+					s.MaxWidth(680),
 				)
 			})
 		})

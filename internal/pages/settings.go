@@ -10,9 +10,19 @@ import (
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang"
 	"flowlog-desktop/internal/shared/lang/locales"
+	"flowlog-desktop/internal/shared/platform"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+)
+
+// 应用自述
+const (
+	Author     = "Mixsu"
+	RepoURL    = "https://github.com/coder-xmtx/FlowLog-Desktop"
+	License    = "MIT"
+	UpdateHost = "GitHub Releases"
 )
 
 // Settings 是设置页：外观、账户与数据；关于本应用的信息在最后
@@ -254,10 +264,10 @@ func autoBackupRow(a *app.App) {
 func settingsShortcuts() {
 	p := design.PaletteOf()
 	keys := []struct{ Key, What string }{
-		{app.CmdName + " + N", locales.HomeWriteEntry()},
-		{app.CmdName + " + 1…5", locales.NavBreadcrumb()},
-		{app.CmdName + " + F", locales.StudySearchHint()},
-		{app.CmdName + " + Enter", locales.StudySaveCurrentEntry()},
+		{platform.CmdName + " + N", locales.HomeWriteEntry()},
+		{platform.CmdName + " + 1…5", locales.NavBreadcrumb()},
+		{platform.CmdName + " + F", locales.StudySearchHint()},
+		{platform.CmdName + " + Enter", locales.StudySaveCurrentEntry()},
 		{"Esc", locales.CommonCloseDialog()},
 	}
 	components.SectionCard(locales.SettingsShortcuts(), "", func() {
@@ -276,7 +286,7 @@ func settingsAbout(a *app.App) {
 	p := design.PaletteOf()
 	components.SectionCard(locales.SettingsAbout(), "", func() {
 		ui.Row().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
-			if bmp := app.Icon(); bmp != nil {
+			if bmp := components.Icon(); bmp != nil {
 				ui.Image(bmp).Style(s.Width(56), s.Height(56), s.NoShrink(true))
 			}
 			ui.Column().Style(s.Gap(4)).Children(func() {
@@ -284,9 +294,9 @@ func settingsAbout(a *app.App) {
 					ui.Text(locales.AppName()).Style(s.FontSize(design.FontHero), s.FontWeight(600), s.TextColor(p.OnSurface))
 					ui.Show(func() bool { return !lang.IsEnglish() }, func() {
 						// 中文界面下补一行英文名；英文界面下它和上面那行重复。
-						ui.Text(app.NameEn).Style(s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
+						ui.Text(mygo.App.Name).Style(s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
 					})
-					components.Chip("v"+app.Version, components.TonePrimary)
+					components.Chip("v"+mygo.App.Version(), components.TonePrimary)
 				})
 				ui.Text(locales.QuoteFlowDescription()).Style(
 					s.FontSize(design.FontSmall), s.TextColor(p.OnSurfaceVariant))
@@ -296,20 +306,20 @@ func settingsAbout(a *app.App) {
 		components.Divider()
 
 		components.KVRow(locales.AppAuthor(), func() {
-			ui.Text(app.Author).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
+			ui.Text(Author).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
 		})
 		components.KVRow(locales.AppRepository(), func() {
-			ui.Link(app.RepoURL, app.RepoURL).Style(s.FontSize(design.FontBody), s.TextColor(p.Primary))
+			ui.Link(RepoURL, RepoURL).Style(s.FontSize(design.FontBody), s.TextColor(p.Primary))
 		})
 		components.KVRow(locales.AppLicense(), func() {
-			ui.Text(app.License).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
+			ui.Text(License).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
 		})
 		components.KVRow(locales.SettingsInterface(), func() {
-			ui.Text(locales.AppMyGoVersion(app.MyGoVersionText())).
+			ui.Text(locales.AppMyGoVersion(platform.MyGoVersionText())).
 				Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurface))
 		})
 		components.KVRow(locales.UpdateCompile(), func() {
-			ui.Text(locales.AppGoVersion(app.GoVersion(), app.PlatformName())).
+			ui.Text(locales.AppGoVersion(platform.GoVersion(), platform.PlatformName())).
 				Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant))
 		})
 
@@ -340,7 +350,7 @@ func updateRow(a *app.App) {
 					ui.Text(locales.UpdateNewVersionHint(version)).Style(
 						s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 				default:
-					ui.Text(locales.UpdateUpdatesFrom(app.UpdateHost)).Style(
+					ui.Text(locales.UpdateUpdatesFrom(UpdateHost)).Style(
 						s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant))
 				}
 			})
@@ -391,7 +401,7 @@ func updateRow(a *app.App) {
 			ui.Text(notesText(notes, 6)).Style(
 				s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.65))
 		case release != "":
-			ui.Text(locales.UpdateThisRelease(app.Version)).Style(
+			ui.Text(locales.UpdateThisRelease(mygo.App.Version())).Style(
 				s.FontSize(design.FontCaption), s.FontWeight(600), s.TextColor(p.OnSurfaceVariant))
 			ui.Text(notesText(release, 8)).Style(
 				s.FontSize(design.FontCaption), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.65))
