@@ -1,9 +1,6 @@
-package view
+package components
 
 import (
-	"time"
-
-	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/shared/components/icon"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
@@ -12,22 +9,26 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// titleBarHeight 是自绘标题栏的高度
-const titleBarHeight float32 = 38
+// titleBarHeight 标题栏高度
+const TitleBarHeight float32 = 38
 
-// titleBar 是自绘的窗口标题栏
-func titleBar(a *app.App) ui.Element {
+// TitleBar 标题栏
+func TitleBar(
+	maximized *ui.Signal[bool],
+	onMinimize func(),
+	onToggleMaximize func(),
+	onClose func(),
+) ui.Element {
 	p := design.PaletteOf()
 
 	bar := ui.Row().Style(
-		s.Height(titleBarHeight),
+		s.Height(TitleBarHeight),
 		s.Align(s.Center),
 		s.Padding(0, 8),
 		s.Background(p.SurfaceContainerLow),
 	)
 
 	bar.Children(func() {
-
 		handle := ui.Row().Style(
 			s.Grow(1),
 			s.Height(s.Fill),
@@ -35,57 +36,29 @@ func titleBar(a *app.App) ui.Element {
 		).DragWindow() // DragWindow 双击空白处最大化
 
 		handle.Children(func() {
-			clock()
+			Clock() // 调用提取出来的时钟组件
 		})
 
-		windowButton("win-min", locales.CommonMinimize(), icon.Minus, false, a.MinimizeWindow)
+		windowButton("win-min", locales.CommonMinimize(), icon.Minus, false, onMinimize)
 
-		icon_now := func() *ui.SVG {
-			if a.Maximized.Get() {
+		iconNow := func() *ui.SVG {
+			if maximized.Get() {
 				return icon.Restore
 			}
 			return icon.Square
 		}
 		tip := func() string {
-			if a.Maximized.Get() {
+			if maximized.Get() {
 				return locales.CommonUnmaximize()
 			}
 			return locales.CommonMaximize()
 		}
 
-		windowButtonDynamic("win-max", tip, icon_now, false, a.ToggleMaximizeWindow)
+		windowButtonDynamic("win-max", tip, iconNow, false, onToggleMaximize)
 
-		windowButton("win-close", locales.CommonClose(), icon.Close, true, a.CloseWindow)
+		windowButton("win-close", locales.CommonClose(), icon.Close, true, onClose)
 	})
 	return bar
-}
-
-// clock 在标题栏左侧显示当前时间（24 小时制），每分钟走一格
-func clock() {
-	c := ui.Current()
-	now := ui.NewSignal(c.Now())
-
-	var tick func()
-	tick = func() {
-		// 用窗口自己的时钟算间隔
-		at := now.Peek()
-		next := at.Truncate(time.Minute).Add(time.Minute)
-		c.After(next.Sub(at), func() {
-			now.Set(c.Now())
-			tick()
-		})
-	}
-	tick()
-
-	p := design.PaletteOf()
-	ui.Text(func() string {
-		return now.Get().Format("15:04")
-	}).Style(
-		s.FontSize(design.FontSmall),
-		s.TextColor(p.OnSurfaceVariant),
-		s.SingleLine(true),
-		s.Padding(0, 10, 0),
-	)
 }
 
 // windowButton 是标题栏上的一个窗口按钮

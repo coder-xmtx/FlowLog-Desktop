@@ -17,11 +17,15 @@ import (
 	"flowlog-desktop/internal/features/settings"
 	"flowlog-desktop/internal/features/studylog"
 	"flowlog-desktop/internal/features/todo"
+	"flowlog-desktop/internal/shared/components"
+	"flowlog-desktop/internal/shared/components/icon"
+	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
 	"flowlog-desktop/internal/shared/utils"
 	"flowlog-desktop/internal/store"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -601,4 +605,134 @@ func (a *App) CloseWindow() {
 	if a.Win != nil {
 		a.Win.Close()
 	}
+}
+
+// Sidebar 是左侧导航
+func (a *App) Sidebar() ui.Element {
+	p := design.PaletteOf()
+	side := ui.Column().Style(
+		s.Width(244), s.NoShrink(true), s.Height(s.Fill),
+		s.Background(p.SurfaceContainerLow), s.Gap(4), s.Padding(12),
+	)
+
+	side.Children(func() {
+		components.Brand()
+
+		ui.Dynamic(func() {
+			ui.Column().Style(s.Gap(2)).Children(func() {
+				components.NavItem(components.NavItemProps{
+					Icon: icon.Home, Label: locales.NavHome(), Active: a.Router.Path() == "/",
+					OnClick: func() { a.Router.Push("/") },
+				})
+				components.NavItem(components.NavItemProps{
+					Icon: icon.Book, Label: locales.NavStudy(), Badge: a.TodayEntryCount(), Active: a.Router.Path() == "/study",
+					OnClick: func() { a.Router.Push("/study") },
+				})
+				components.NavItem(components.NavItemProps{
+					Icon: icon.Note, Label: locales.NavJournal(), Badge: a.TodayNoteCount(), Active: a.Router.Path() == "/notes",
+					OnClick: func() { a.Router.Push("/notes") },
+				})
+				components.NavItem(components.NavItemProps{
+					Icon: icon.CheckCircle, Label: locales.NavTodo(), Badge: a.OpenTodoCount(), Active: a.Router.Path() == "/todo",
+					OnClick: func() { a.Router.Push("/todo") },
+				})
+				components.NavItem(components.NavItemProps{
+					Icon: icon.Settings, Label: locales.NavSettings(), Active: a.Router.Path() == "/settings",
+					OnClick: func() { a.Router.Push("/settings") },
+				})
+
+			})
+
+		})
+
+		ui.Spacer()
+
+		ui.Dynamic(func() {
+			components.MonthCalendar(
+				a.CalMonth, a.Today.Get(),
+				func(date string) bool { return a.HasEntries(date) },
+				func(date string) { a.RevealDate.Set(date); a.Router.Push("/study") },
+			)
+		})
+
+		ui.Dynamic(func() { components.SidebarFooter(a.Dark.Get(), a.ToggleTheme) })
+
+	})
+	return side
+}
+
+// ConfirmDialog 是全局的确认框：删除记录、恢复备份都用它。
+func (a *App) ConfirmDialog() {
+	p := design.PaletteOf()
+	components.Dialog(a.Confirm.Open, func() {
+		ui.Text(a.Confirm.Title).Style(s.FontSize(design.FontHeading), s.FontWeight(600), s.TextColor(p.OnSurface))
+		ui.Text(a.Confirm.Message).Style(s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.55))
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 0, 0)).Children(func() {
+			ui.Spacer()
+			components.TextButton("confirm-cancel", locales.CommonCancel(), func() {
+				a.Confirm.Open.Set(false)
+			})
+			components.FilledButton("confirm-yes", a.Confirm.Yes, nil, func() {
+				a.Confirm.Open.Set(false)
+				if f := a.Confirm.YesFunc; f != nil {
+					f()
+				}
+			})
+		})
+	})
+}
+
+// OnboardingDialog 是首次启动时询问称呼的弹窗。
+func (a *App) OnboardingDialog() {
+	ui.Watch(func() bool { return a.Onboarding.Open.Get() }, func(open bool, _ bool) {
+		if open {
+			return
+		}
+		st := a.Settings.Peek()
+		if !st.Onboarded {
+			st.Onboarded = true
+			a.Settings.Set(st)
+			a.SaveSettings()
+		}
+	})
+
+	ui.Show(func() bool { return a.Onboarding.Open.Get() }, func() {
+		p := design.PaletteOf()
+		ob := &a.Onboarding
+
+		components.Dialog(ob.Open, func() {
+			ui.Column().Style(s.Width(420), s.Gap(16)).Children(func() {
+				ui.Column().Style(s.Gap(6)).Children(func() {
+					ui.Text(locales.HomeLetGetAcquainted()).Style(
+						s.FontSize(design.FontHero), s.FontWeight(600), s.TextColor(p.OnSurface))
+					ui.Text(locales.HomeDisplayNameHint()).Style(
+						s.FontSize(design.FontBody), s.TextColor(p.OnSurfaceVariant), s.LineHeight(1.6))
+				})
+
+				ui.Field(locales.FieldDisplayName(), func() {
+					in := ui.TextInput(ob.Name).
+						MaxLength(24).
+						Placeholder(locales.HomeNameExample())
+					in.OnSubmit(a.FinishOnboarding)
+					el := in.Label(locales.FieldDisplayName()).Key("onboarding-name").AutoFocus()
+					ui.Watch(func() string { return ob.Err.Get() }, func(v, _ string) {
+						if v != "" && el.Valid() {
+							el.Focus()
+						}
+					})
+				})
+
+				ui.Show(func() bool { return ob.Err.Get() != "" }, func() {
+					ui.Text(func() string { return ob.Err.Get() }).Style(
+						s.FontSize(design.FontSmall), s.TextColor(p.Error))
+				})
+
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					components.TextButton("onboarding-skip", locales.CommonSkip(), a.SkipOnboarding)
+					ui.Spacer()
+					components.FilledButton("onboarding-start", locales.HomeGetStarted(), nil, a.FinishOnboarding)
+				})
+			})
+		})
+	})
 }

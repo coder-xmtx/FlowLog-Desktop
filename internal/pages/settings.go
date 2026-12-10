@@ -286,7 +286,7 @@ func settingsAbout(a *app.App) {
 	p := design.PaletteOf()
 	components.SectionCard(locales.SettingsAbout(), "", func() {
 		ui.Row().Style(s.Gap(16), s.Align(s.Center)).Children(func() {
-			if bmp := components.Icon(); bmp != nil {
+			if bmp := components.AppIcon(); bmp != nil {
 				ui.Image(bmp).Style(s.Width(56), s.Height(56), s.NoShrink(true))
 			}
 			ui.Column().Style(s.Gap(4)).Children(func() {

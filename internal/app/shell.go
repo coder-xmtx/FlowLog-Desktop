@@ -1,15 +1,11 @@
-// Package view 是流记的窗口外壳：根视图、侧边栏、月历与全局弹层。
-//
-// 页面在 internal/pages，状态与动作在 internal/app，样式在 internal/design。
-// 这里只负责把它们拼成一个窗口，并处理窗口级的快捷键与主题。
-package view
+package app
 
 import (
 	"time"
 
-	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/features/settings"
 	"flowlog-desktop/internal/pages"
+	"flowlog-desktop/internal/shared/components"
 	"flowlog-desktop/internal/shared/design"
 	"flowlog-desktop/internal/shared/lang/locales"
 
@@ -18,13 +14,10 @@ import (
 )
 
 // Root 是窗口的内容函数：窗口打开时运行一次，之后由信号驱动。
-//
-// main 里用 ui.View(view.Root) 注册。
-func Root(a *app.App) {
+// 原本在 main 里写 ui.View(view.Root)，现在改成 ui.View(a.Root) 或 ui.View(app.Root)。
+func (a *App) Root() {
 	c := ui.Current()
 
-	// 深色与否跟着设置走；「跟随系统」时读窗口偏好。
-	// c 是在视图里取的，绑定里再用它读主题是安全的。
 	darkNow := func() bool {
 		switch a.Settings.Get().Theme {
 		case settings.ThemeLight:
@@ -34,20 +27,20 @@ func Root(a *app.App) {
 		}
 		return c.Theme().Dark
 	}
-	c.SetTheme(design.Theme(design.For(themeDark(a)), c.Preferences()))
+	c.SetTheme(design.Theme(design.For(a.themeDark()), c.Preferences()))
 	ui.Watch(darkNow, func(dark bool, _ bool) {
 		a.Dark.Set(dark)
 		c.SetTheme(design.Theme(design.For(dark), c.Preferences()))
 	})
 
-	flushToasts(a)
-	shortcuts(a)
+	a.flushToasts()
+	a.shortcuts()
 
 	// 标题栏是自绘的：内容整体让出顶部的高度，标题栏再盖在上面。
-	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(titleBarHeight, 0, 0, 0))
+	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(components.TitleBarHeight, 0, 0, 0))
 	root.Children(func() {
 		ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
-			Sidebar(a)
+			a.Sidebar()
 			a.Router.View(func(r *ui.Route) {
 				switch {
 				case r.Match("/"):
@@ -75,17 +68,24 @@ func Root(a *app.App) {
 	// 弹层写在路由外面：切换页面时它们不会跟着消失。
 	pages.StudyEditor(a)
 	pages.NoteEditor(a)
-	ConfirmDialog(a)
-	OnboardingDialog(a)
+	a.ConfirmDialog()
+	a.OnboardingDialog()
 
 	// 标题栏画在弹层之上：否则写学记 / 随笔时遮罩会挡住拖动与窗口按钮。
 	ui.Overlay(func() {
-		titleBar(a).Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0))
+		components.TitleBar(
+			a.Maximized,
+			a.MinimizeWindow,
+			a.ToggleMaximizeWindow,
+			a.CloseWindow).Style(
+			s.Position(s.Absolute),
+			s.Left(0), s.Top(0), s.Right(0),
+		)
 	})
 }
 
 // themeDark 报告视图创建时该用深色还是浅色。
-func themeDark(a *app.App) bool {
+func (a *App) themeDark() bool {
 	switch a.Settings.Peek().Theme {
 	case settings.ThemeLight:
 		return false
@@ -95,13 +95,13 @@ func themeDark(a *app.App) bool {
 	return ui.Current().Theme().Dark
 }
 
-// flushToasts 把攒下的提示交给窗口：先展示调用之前攒的，之后跟着 ToastSeq 走。
-func flushToasts(a *app.App) {
+// flushToasts 把攒下的提示交给窗口。
+func (a *App) flushToasts() {
 	c := ui.Current()
 	drain := func() {
 		for _, t := range a.TakeToasts() {
 			c.AddToast(ui.Toast{
-				ID:          t.Title, // 同一个标题的提示就地更新，而不是叠一摞
+				ID:          t.Title,
 				Title:       t.Title,
 				Description: t.Desc,
 				Type:        t.Type,
@@ -116,7 +116,7 @@ func flushToasts(a *app.App) {
 }
 
 // shortcuts 处理窗口级快捷键。
-func shortcuts(a *app.App) {
+func (a *App) shortcuts() {
 	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.OpenEditor(a.Today.Peek(), "") })
 	ui.Shortcut(ui.Cmd, ui.Key1, func() { a.Router.Push("/") })
 	ui.Shortcut(ui.Cmd, ui.Key2, func() { a.Router.Push("/study") })

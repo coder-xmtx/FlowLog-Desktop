@@ -17,4 +17,4 @@ var iconOnce = sync.OnceValue(func() *ui.Bitmap {
 })
 
 // Icon 返回应用图标的位图，失败时为 nil（界面会退回色块）
-func Icon() *ui.Bitmap { return iconOnce() }
+func AppIcon() *ui.Bitmap { return iconOnce() }

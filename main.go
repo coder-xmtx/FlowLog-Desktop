@@ -10,7 +10,6 @@ import (
 
 	"flowlog-desktop/internal/app"
 	"flowlog-desktop/internal/store"
-	"flowlog-desktop/internal/view"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -62,7 +61,7 @@ func main() {
 			TitleBarStyle:     mygo.TitleBarHidden,
 			TitleBarHeight:    38,
 			HideWindowButtons: true,
-			Content:           ui.View(func() { view.Root(a) }),
+			Content:           ui.View(func() { a.Root() }),
 		})
 		a.SetWindow(win)
 		a.Start()
