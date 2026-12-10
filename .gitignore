@@ -1,10 +1,38 @@
-# 构建产物
+# building
 /build/
 /.mygo/
 mygo_windows_*.syso
 
-# 官方自带的 agent skill
+# official agent skill
 .agents
 
-# 本地数据（SQLite 数据库与旧版 JSON）
+# local data
 /data/
+
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.html
+coverage.txt
+coverage.xml
+*.coverprofile
+profile.cov
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
