@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/MyGo-v1.0.0--beta.6-4C5BD4" alt="MyGo v0.10.0">
+  <img src="https://img.shields.io/badge/MyGo-v1.0.0--beta.11-4C5BD4" alt="MyGo v0.10.0">
   <img src="https://img.shields.io/badge/Go-1.27-00add8?logo=go" alt="Go 1.27.3">
   <img src="https://img.shields.io/badge/license-MIT-2f855a" alt="License MIT">
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-444" alt="Platforms Windows | macOS | Linux">
