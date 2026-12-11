@@ -1,6 +1,5 @@
-// Package design 是流记的界面设计系统。
+// Package design 是流记的界面设计系统
 //
-// 它只关心「长什么样」：颜色角色、字号、圆角、动效与一组基础组件，
 //
 // 配色遵循 Material Design 3 的角色划分：primary / secondary / tertiary 三组强调色，
 // surface 由低到高五个 container 层级，再加上 outline 与 on-* 文字色。
@@ -165,6 +164,7 @@ func For(dark bool) Palette {
 func PaletteOf() Palette {
 	light, dark := Light(), Dark()
 	mix := func(l, d s.Color) s.Color { return s.LightDark(l, d) }
+
 	return Palette{
 		Background:              mix(light.Background, dark.Background),
 		SurfaceContainerLowest:  mix(light.SurfaceContainerLowest, dark.SurfaceContainerLowest),

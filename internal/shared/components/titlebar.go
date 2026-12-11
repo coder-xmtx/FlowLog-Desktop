@@ -10,7 +10,7 @@ import (
 )
 
 // titleBarHeight 标题栏高度
-const TitleBarHeight float32 = 38
+const TitleBarHeight float32 = 40
 
 // TitleBar 标题栏
 func TitleBar(
@@ -19,8 +19,10 @@ func TitleBar(
 	onToggleMaximize func(),
 	onClose func(),
 ) ui.Element {
+	// 色版
 	p := design.PaletteOf()
 
+	// 父容器
 	bar := ui.Row().Style(
 		s.Height(TitleBarHeight),
 		s.Align(s.Center),
@@ -29,17 +31,35 @@ func TitleBar(
 	)
 
 	bar.Children(func() {
+
+		// 最左栏
 		handle := ui.Row().Style(
 			s.Grow(1),
 			s.Height(s.Fill),
 			s.Align(s.Center),
+			s.Gap(10),
 		).DragWindow() // DragWindow 双击空白处最大化
 
 		handle.Children(func() {
-			Clock() // 调用提取出来的时钟组件
+			// App 图标
+			ui.Icon(icon.IconSVG).Style(
+				s.FontSize(20),
+				s.TextColor(p.Primary),
+				s.MarginLeft(10),
+			)
+
+			ui.Text("流记 · FLOWLOG").Style(
+				s.FontSize(design.FontBody),
+				s.TextColor(p.Primary),
+				s.FontWeight(s.Bold),
+			)
+
+			// 时钟显示组件
+			Clock()
 		})
 
-		windowButton("win-min", locales.CommonMinimize(), icon.Minus, false, onMinimize)
+		// 最小化按钮
+		staticWindowButton("win-min", locales.CommonMinimize(), icon.Minus, false, onMinimize)
 
 		iconNow := func() *ui.SVG {
 			if maximized.Get() {
@@ -47,6 +67,7 @@ func TitleBar(
 			}
 			return icon.Square
 		}
+
 		tip := func() string {
 			if maximized.Get() {
 				return locales.CommonUnmaximize()
@@ -54,51 +75,70 @@ func TitleBar(
 			return locales.CommonMaximize()
 		}
 
-		windowButtonDynamic("win-max", tip, iconNow, false, onToggleMaximize)
+		// 最大化按钮
+		dynamicWindowButton("win-max", tip, iconNow, false, onToggleMaximize)
 
-		windowButton("win-close", locales.CommonClose(), icon.Close, true, onClose)
+		// 关闭按钮
+		staticWindowButton("win-close", locales.CommonClose(), icon.Close, true, onClose)
 	})
 	return bar
 }
 
-// windowButton 是标题栏上的一个窗口按钮
-//
-// 参数 danger 为真时用错误色（关闭按钮），悬停是红色底
-func windowButton(key any, label string, icon *ui.SVG, danger bool, on func()) {
-	windowButtonDynamic(key, func() string { return label }, func() *ui.SVG { return icon }, danger, on)
-}
-
-// windowButtonDynamic 是标签与图标都会变的窗口按钮（最大化 / 还原）
-func windowButtonDynamic(key any, label func() string, icon func() *ui.SVG, danger bool, on func()) {
+// dynamicWindowButton 动态窗口按钮，支持动态改变标签和图标
+func dynamicWindowButton(
+	key any, // 标识
+	label func() string, // 动态标签
+	icon func() *ui.SVG, // 动态图标
+	danger bool, // 红色（关闭按钮专用）
+	on func(), // 点击事件
+) {
+	// 色板
 	p := design.PaletteOf()
-
 	hoverBg := p.OnSurface.Alpha(0.08)
 	hoverFg := p.OnSurface
 	if danger {
 		hoverBg = p.Error
 		hoverFg = p.OnError
 	}
-
 	fg := p.OnSurfaceVariant
 
+	// 按钮基础样式
 	b := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
 		s.Width(40), s.Height(30),
 		s.Radius(design.RadiusXS),
-		s.Align(s.Center),
-		s.Justify(s.Center),
+		s.Align(s.Center), s.Justify(s.Center),
 		s.NoShrink(true),
-		s.TextColor(fg), // 按钮的默认前景色
+		s.TextColor(fg),
 		s.Hover(
 			s.Background(hoverBg),
-			s.TextColor(hoverFg), // 悬停整块按钮时改前景色
+			s.TextColor(hoverFg),
 		),
 	)
 
+	// 按钮图标
 	b.Children(func() {
-		ui.Icon(icon).Style(
-			s.FontSize(design.FontLead),
-		)
+		ui.Icon(icon()).Style(s.FontSize(design.FontLead))
 	})
 
+	// 点击事件
 	b.OnClick(on)
+}
+
+// staticWindowButton 静态窗口按钮，不支持动态改变标签和图标
+//
+// 底层为 dynamicWindowButton
+func staticWindowButton(
+	key any, // 标识
+	label string, // 标签
+	icon *ui.SVG, // 图标
+	danger bool, // 红色（关闭按钮专用）
+	on func(), // 点击事件
+) {
+	dynamicWindowButton(
+		key,
+		func() string { return label },
+		func() *ui.SVG { return icon },
+		danger,
+		on,
+	)
 }

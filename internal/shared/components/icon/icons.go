@@ -54,7 +54,15 @@ var (
 		</svg>
 	`))
 
-	Trash = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17"/><path d="M8.5 6V3.8h7V6"/><path d="M18.5 6 17.6 20H6.4L5.5 6"/><path d="M10 10.5v6"/><path d="M14 10.5v6"/></svg>`))
+	Trash = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M3.5 6h17"/>
+			<path d="M8.5 6V3.8h7V6"/>
+			<path d="M18.5 6 17.6 20H6.4L5.5 6"/>
+			<path d="M10 10.5v6"/>
+			<path d="M14 10.5v6"/>
+		</svg>
+	`))
 
 	Sun = ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/><path d="M12 1.5v2"/><path d="M12 20.5v2"/><path d="M4.2 4.2 5.6 5.6"/><path d="M18.4 18.4l1.4 1.4"/><path d="M1.5 12h2"/><path d="M20.5 12h2"/><path d="M4.2 19.8 5.6 18.4"/><path d="M18.4 5.6l1.4-1.4"/></svg>`))
 
@@ -119,6 +127,20 @@ var (
 			<path d="M0 0h24v24H0z" fill="none" />
 			<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
 				<path d="M6 20 12 4l6 16M9 14h6" />
+			</g>
+		</svg>
+	`))
+
+	IconSVG = ui.MustParseSVG([]byte(`
+		<svg width="100%" height="100%" viewBox="0 0 256 256" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+			<g transform="matrix(0.924682,0,0,0.924682,6.317782,0.823411)">
+				<path d="M222.608,209.979C222.608,209.979 202.826,231.492 181.288,231.492C159.749,231.492 145.837,209.979 121.743,209.979C97.649,209.979 79.096,226.912 66.854,230.651C65.296,231.126 63.429,231.374 61.408,231.459C55.52,231.716 49.782,229.557 45.524,225.481C41.267,221.405 38.859,215.766 38.859,209.872C38.845,175.321 38.845,101.795 38.845,65.201C38.845,53.26 48.525,43.579 60.466,43.579C96.143,43.579 166.942,43.579 202.659,43.579C208.41,43.579 213.925,45.864 217.991,49.93C222.058,53.996 224.342,59.512 224.342,65.262C224.342,100.34 224.342,165.647 224.342,165.647" style="fill:none;stroke:rgb(223,226,255);stroke-width:19.47px;"/>
+			</g>
+			<g transform="matrix(0.924682,0,0,0.924682,8.155029,17.213848)">
+				<path d="M83.791,84.931L175.422,84.931" style="fill:none;stroke:rgb(223,226,255);stroke-width:19.47px;"/>
+			</g>
+			<g transform="matrix(0.924682,0,0,0.924682,8.155029,60.928717)">
+				<path d="M83.791,84.931L175.422,84.931" style="fill:none;stroke:rgb(223,226,255);stroke-width:19.47px;"/>
 			</g>
 		</svg>
 	`))
