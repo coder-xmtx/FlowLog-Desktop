@@ -126,6 +126,16 @@ func Today() string {
 	return time.Now().Format(DateLayout)
 }
 
+// FormatClock 返回 "15:04" 形式的时刻；零值返回空字符串。
+//
+// 参数 t 是要格式化的时刻。
+func FormatClock(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format("15:04")
+}
+
 // DayAfter 返回 date 之后 n 天的日期字符串。
 func DayAfter(date string, n int) string {
 	t := MustDate(date)

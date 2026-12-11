@@ -2,7 +2,7 @@
   "name": "FlowLog",
   "identifier": "com.mixsu.flowlog",
   "copyright": "© 2026 Mixsu FlowLog",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "license": "MIT",
   "out": "build",
   "updates": {

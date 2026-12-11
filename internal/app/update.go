@@ -8,17 +8,65 @@ import (
 	"flowlog-desktop/internal/shared/lang/locales"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
 
-// 自动更新：检查、下载安装、错误文案。
-//
-// 更新包由 MyGo 的更新机制签名与校验；开发构建与包管理器安装的版本不参与。
+// UpdateState 是自动更新的进度与结果。
+type UpdateState struct {
+	// Checking 表示正在检查。
+	Checking *ui.Signal[bool]
+	// Installing 表示正在下载安装。
+	Installing *ui.Signal[bool]
+	// Progress 是安装进度 0–1。
+	Progress *ui.Signal[float64]
+	// Err 是上一次检查或安装的错误。
+	Err *ui.Signal[string]
+	// Version 是新版本号；空表示已是最新。
+	Version *ui.Signal[string]
+	// Notes 是新版本的更新说明。
+	Notes *ui.Signal[string]
+	// available 是待安装的更新，只在主线程读写。
+	available *mygo.Update
+}
+
+// newUpdateState 创建更新状态的全部信号。
+func newUpdateState() UpdateState {
+	return UpdateState{
+		Checking:   ui.NewSignal(false),
+		Installing: ui.NewSignal(false),
+		Progress:   ui.NewSignal(0.0),
+		Err:        ui.NewSignal(""),
+		Version:    ui.NewSignal(""),
+		Notes:      ui.NewSignal(""),
+	}
+}
 
 // UpdateSupported 报告这个构建能不能自更新。
 func UpdateSupported() bool { return mygo.Updater.Enabled() }
 
-// CheckForUpdatesLater 在启动后稍等一会儿再静默检查一次。
-func (a *App) CheckForUpdatesLater() {
+// UpdateSupported 报告这个构建能不能自更新（设置页 Env 用）。
+func (a *App) UpdateSupported() bool { return UpdateSupported() }
+
+// UpdateChecking 报告是否正在检查更新。
+func (a *App) UpdateChecking() *ui.Signal[bool] { return a.update.Checking }
+
+// UpdateInstalling 报告是否正在下载安装更新。
+func (a *App) UpdateInstalling() *ui.Signal[bool] { return a.update.Installing }
+
+// UpdateProgress 是安装进度，0–1。
+func (a *App) UpdateProgress() *ui.Signal[float64] { return a.update.Progress }
+
+// UpdateError 是最近一次检查或安装的错误。
+func (a *App) UpdateError() *ui.Signal[string] { return a.update.Err }
+
+// UpdateVersion 是发现的新版本号；空表示没有新版本。
+func (a *App) UpdateVersion() *ui.Signal[string] { return a.update.Version }
+
+// UpdateNotes 是新版本的更新说明。
+func (a *App) UpdateNotes() *ui.Signal[string] { return a.update.Notes }
+
+// checkForUpdatesLater 在启动后稍等一会儿再静默检查一次。
+func (a *App) checkForUpdatesLater() {
 	if !UpdateSupported() {
 		return
 	}
@@ -31,30 +79,30 @@ func (a *App) CheckForUpdatesLater() {
 //
 // 参数 manual 为 true 时把结果也反馈到界面上（发现新版本、已是最新、失败原因）。
 func (a *App) CheckUpdates(manual bool) {
-	if a.Update.Checking.Peek() {
+	if a.update.Checking.Peek() {
 		return
 	}
-	a.Update.Checking.Set(true)
-	a.Update.Err.Set("")
+	a.update.Checking.Set(true)
+	a.update.Err.Set("")
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
-		up, err := mygo.Updater.Check(ctx)
+		update, err := mygo.Updater.Check(ctx)
 		apply := func() {
-			a.Update.Checking.Set(false)
+			a.update.Checking.Set(false)
 			switch {
 			case err != nil && manual:
-				a.Update.Err.Set(UpdateErrText(err))
-			case up == nil && manual:
-				a.Toast(locales.UpdateLatest(), locales.UpdateCurrentVersion(mygo.App.Version()))
-			case up != nil:
-				a.Update.Version.Set(up.Version)
-				a.Update.Notes.Set(up.Notes)
-				a.Update.available = up
+				a.update.Err.Set(updateErrText(err))
+			case update == nil && manual:
+				a.Feedback.Success(locales.UpdateLatest(), locales.UpdateCurrentVersion(mygo.App.Version()))
+			case update != nil:
+				a.update.Version.Set(update.Version)
+				a.update.Notes.Set(update.Notes)
+				a.update.available = update
 				if manual {
-					a.Toast(locales.UpdateNewVersion(), "v"+up.Version)
+					a.Feedback.Success(locales.UpdateNewVersion(), "v"+update.Version)
 				}
 			}
 		}
@@ -64,35 +112,35 @@ func (a *App) CheckUpdates(manual bool) {
 
 // InstallUpdate 下载并安装待安装的更新，完成后重启应用。
 func (a *App) InstallUpdate() {
-	up := a.Update.available
-	if up == nil || a.Update.Installing.Peek() {
+	update := a.update.available
+	if update == nil || a.update.Installing.Peek() {
 		return
 	}
-	a.Update.Installing.Set(true)
-	a.Update.Progress.Set(0)
+	a.update.Installing.Set(true)
+	a.update.Progress.Set(0)
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 		defer cancel()
 
-		last := -1
-		err := up.Install(ctx, func(done, total int64) {
+		lastPercent := -1
+		err := update.Install(ctx, func(downloaded, total int64) {
 			if total <= 0 {
 				return
 			}
-			pct := int(float64(done) * 100 / float64(total))
-			if pct == last {
+			percent := int(float64(downloaded) * 100 / float64(total))
+			if percent == lastPercent {
 				return
 			}
-			last = pct
-			a.Post(func() { a.Update.Progress.Set(float64(pct) / 100) })
+			lastPercent = percent
+			a.Post(func() { a.update.Progress.Set(float64(percent) / 100) })
 		})
 
 		a.Post(func() {
-			a.Update.Installing.Set(false)
+			a.update.Installing.Set(false)
 			if err != nil {
-				a.Update.Err.Set(err.Error())
-				a.ToastError(locales.UpdateFailed(), err.Error())
+				a.update.Err.Set(err.Error())
+				a.Feedback.Error(locales.UpdateFailed(), err.Error())
 				return
 			}
 			// Relaunch 要在主线程上做。
@@ -101,8 +149,8 @@ func (a *App) InstallUpdate() {
 	}()
 }
 
-// UpdateErrText 把更新错误翻成一句人能看懂的话。
-func UpdateErrText(err error) string {
+// updateErrText 把更新错误翻成一句人能看懂的话。
+func updateErrText(err error) string {
 	switch {
 	case err == nil:
 		return ""

@@ -13,8 +13,11 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// MonthCalendar 是通用的月历组件。
-// 它不依赖任何业务包或 App 状态，完全由外部注入数据和回调。
+// MonthCalendar 是通用的月历组件，不依赖任何业务包或应用状态。
+//
+// 参数 calMonth 是当前显示的月份（当月 1 号，读写都由调用方持有），
+// today 是今天的日期字符串（"2006-01-02"），hasEntry 报告某天有没有记录，
+// onDayClick 是点击某一天的回调。
 func MonthCalendar(
 	calMonth *ui.Signal[time.Time],
 	today string,
@@ -22,9 +25,8 @@ func MonthCalendar(
 	onDayClick func(date string),
 ) ui.Element {
 	return ui.Column().Children(func() {
-
 		ui.Dynamic(func() {
-			p := design.PaletteOf()
+			palette := design.PaletteOf()
 			first := calMonth.Get()
 			year, month := first.Year(), first.Month()
 
@@ -35,10 +37,12 @@ func MonthCalendar(
 					})
 
 					title := ui.Text(utils.MonthTitle(year, month)).Style(
-						s.FontSize(design.FontCaption), s.FontWeight(600), s.TextColor(p.OnSurface),
-						s.Grow(1), s.TextAlign(s.Center), s.Cursor(s.CursorPointer),
+						s.FontSize(design.FontCaption), s.FontWeight(600),
+						s.TextColor(palette.OnSurface), s.Grow(1),
+						s.TextAlign(s.Center), s.Cursor(s.CursorPointer),
 					)
-					title.Tooltip(locales.DateBackToThisMonth()).Label(locales.DateBackToThisMonth())
+					title.Label(locales.DateBackToThisMonth())
+					title.Tooltip(locales.DateBackToThisMonth())
 					title.OnClick(func() {
 						now := time.Now()
 						calMonth.Set(time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local))
@@ -50,10 +54,12 @@ func MonthCalendar(
 				})
 
 				ui.Row().Children(func() {
-					for i := 0; i < 7; i++ {
-						w := utils.WeekdayHead(time.Date(2024, 1, 1+i, 0, 0, 0, 0, time.Local))
+					for dayIndex := 0; dayIndex < 7; dayIndex++ {
+						weekdayName := utils.WeekdayHead(time.Date(2024, 1, 1+dayIndex, 0, 0, 0, 0, time.Local))
 						ui.Box().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
-							ui.Text(w).Style(s.FontSize(design.FontTiny), s.TextColor(p.OnSurfaceVariant))
+							ui.Text(weekdayName).Style(
+								s.FontSize(design.FontTiny), s.TextColor(palette.OnSurfaceVariant),
+							)
 						})
 					}
 				})
@@ -64,78 +70,82 @@ func MonthCalendar(
 	})
 }
 
+// calendarGrid 画一个月的日期格：7 列，从周日开始。
+//
+// 参数 first 是当月 1 号，month 是月份数字，today 是今天，其余同 MonthCalendar。
 func calendarGrid(first time.Time, month int, today string, hasEntry func(string) bool, onDayClick func(string)) {
-	offset := (int(first.Weekday()) + 6) % 7
-	days := time.Date(first.Year(), first.Month()+1, 0, 0, 0, 0, 0, time.Local).Day()
-	rows := (offset + days + 6) / 7
+	offset := int(first.Weekday())
+	daysInMonth := time.Date(first.Year(), time.Month(month)+1, 0, 0, 0, 0, 0, time.Local).Day()
+	rows := (offset + daysInMonth + 6) / 7
 
 	grid := ui.Box().Style(s.Columns(s.Repeat(7, s.Fr(1))), s.Gap(2))
 	grid.Children(func() {
-		for i := 0; i < rows*7; i++ {
-			day := i - offset + 1
-			if day < 1 || day > days {
-				ui.Box().Style(s.Height(28))
+		for cell := 0; cell < rows*7; cell++ {
+			dayNumber := cell - offset + 1
+			if dayNumber < 1 || dayNumber > daysInMonth {
+				ui.Box().Style(s.Height(30))
 				continue
 			}
-			dayPill(first.Year(), month, day, today, hasEntry, onDayClick)
+			dayPill(first.Year(), month, dayNumber, today, hasEntry, onDayClick)
 		}
 	})
 }
 
-func dayPill(year, month, day int, today string, hasEntry func(string) bool, onDayClick func(string)) {
-	p := design.PaletteOf()
-	date := time.Date(year, time.Month(month), day, 0, 0, 0, 0, time.Local).Format(utils.DateLayout)
+// dayPill 画月历里的一天：今天带描边，有记录的日子用主色容器底。
+//
+// 参数 year 与 month 是所属年月，dayNumber 是几号，其余同 MonthCalendar。
+func dayPill(year, month, dayNumber int, today string, hasEntry func(string) bool, onDayClick func(string)) {
+	palette := design.PaletteOf()
+	date := time.Date(year, time.Month(month), dayNumber, 0, 0, 0, 0, time.Local).Format(utils.DateLayout)
 	has := func() bool { return hasEntry(date) }
-	isToday := func() bool { return date == today }
+	isToday := date == today
 
-	fg := func() s.Color {
+	foreground := func() s.Color {
 		if has() {
-			return p.OnPrimaryContainer
+			return palette.OnPrimaryContainer
 		}
-		return p.OnSurfaceVariant
+		return palette.OnSurfaceVariant
 	}
 	label := func() string {
-		text := utils.DayLabel(year, time.Month(month), day)
+		text := utils.DayLabel(year, time.Month(month), dayNumber)
 		if has() {
 			text += locales.StudyHasEntries()
 		}
 		return text
 	}
 
-	box := ui.Box().Key("cal-"+date).Style(
-		s.Height(28),
-		s.Radius(14),
-		s.Align(s.Center),
-		s.Justify(s.Center),
+	cell := ui.Box().Key("cal-"+date).Style(
+		s.Height(30), s.Radius(15),
+		s.Align(s.Center), s.Justify(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Dynamic(func() s.Attr {
 			if has() {
 				return s.Of(
-					s.Background(p.PrimaryContainer),
-					s.Hover(s.Background(p.PrimaryContainer.Mix(p.Primary, 0.10))),
+					s.Background(palette.PrimaryContainer),
+					s.Hover(s.Background(palette.PrimaryContainer.Mix(palette.Primary, 0.10))),
 				)
 			}
 			return s.Of(
 				s.Background(s.Transparent),
-				s.Hover(s.Background(p.Primary.Alpha(0.10))),
+				s.Hover(s.Background(palette.Primary.Alpha(0.10))),
 			)
 		}),
 		s.Dynamic(func() s.Attr {
-			if !isToday() {
+			if !isToday {
 				return s.Attr{}
 			}
-			ring := p.Primary
+			ring := palette.Primary
 			if has() {
-				ring = p.OnPrimaryContainer
+				ring = palette.OnPrimaryContainer
 			}
 			return s.Of(s.BorderWidth(1.5), s.BorderColor(ring))
 		}),
-	).Label(label).Tooltip(label)
+	).Label(label()).Tooltip(label())
 
-	box.Children(func() {
-		ui.Text(strconv.Itoa(day)).Style(
+	cell.Children(func() {
+		ui.Text(strconv.Itoa(dayNumber)).Style(
 			s.FontSize(design.FontCaption),
-			s.TextColor(fg),
+			s.TextColor(foreground),
 			s.Dynamic(func() s.Attr {
 				if has() {
 					return s.FontWeight(600)
@@ -145,7 +155,7 @@ func dayPill(year, month, day int, today string, hasEntry func(string) bool, onD
 		)
 	})
 
-	box.OnClick(func() {
+	cell.OnClick(func() {
 		if onDayClick != nil {
 			onDayClick(date)
 		}

@@ -36,3 +36,16 @@ go.work.sum
 
 # env file
 .env
+# agent scratch notes
+.scratch/
+
+
+# dev dirs
+/document/
+/cache/
+
+
+# dev app state
+/window-state.json
+/locale
+

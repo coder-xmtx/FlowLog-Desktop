@@ -14,10 +14,11 @@ var (
 		</svg>
 	`))
 
+	// Book 是学记的图标：一本合上的书（墨迹在 24×24 画布中垂直居中）。
 	Book = ui.MustParseSVG([]byte(`
-		<svg width="1em" height="1em" viewBox="0 0 24 24">
-			<path d="M0 0h24v24H0z" fill="none" />
-			<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1m3 0v18m4-14h2m-2 4h2" />
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+			<path d="M8 7h8M8 11h6"/>
 		</svg>
 	`))
 
@@ -131,16 +132,195 @@ var (
 		</svg>
 	`))
 
+	// Records 是“记录模式”的图标：一叠写满的纸。
+	Records = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/>
+			<path d="M8 7.5h7M8 11h7M8 14.5h4"/>
+		</svg>
+	`))
+
+	// Documents 是“文稿模式”的图标：一页文档。
+	Documents = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M6 3h8l4 4v14H6z"/>
+			<path d="M14 3v4h4"/>
+			<path d="M9 12h6M9 16h6"/>
+		</svg>
+	`))
+
+	// Journal 是随笔的图标：一支羽毛笔。
+	Journal = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M20 4c-6 1-10 4.5-11.5 9.5L6 20l6.5-2.5C17.5 16 20 11 20 4z"/>
+			<path d="M6 20 14 12"/>
+		</svg>
+	`))
+
+	// Todo 是待办的图标：带对勾的清单。
+	Todo = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M4 6.5 5.5 8 8 5"/>
+			<path d="M4 13l1.5 1.5L8 11.5"/>
+			<path d="M11 7h9M11 13.5h9M11 20h9"/>
+			<path d="M4 19.5h.01"/>
+		</svg>
+	`))
+
+	// Folder 是文件夹图标。
+	Folder = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h8A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-14A1.5 1.5 0 0 1 3 18.5z"/>
+		</svg>
+	`))
+
+	// FolderOpen 是打开的文件夹图标。
+	FolderOpen = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M3 8.5V6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h6A1.5 1.5 0 0 1 18 9v1"/>
+			<path d="M3.5 10.5h17L19 19.5H3z"/>
+		</svg>
+	`))
+
+	// FileText 是 Markdown 文件图标：一页带折角的纸。
+	FileText = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M7 3h7l4 4v14H7z"/>
+			<path d="M14 3v4h4"/>
+			<path d="M10 12h4M10 15.5h4"/>
+		</svg>
+	`))
+
+	// FilePlus 是新建文件的图标。
+	FilePlus = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M7 3h7l4 4v14H7z"/>
+			<path d="M14 3v4h4"/>
+			<path d="M12 11v6M9 14h6"/>
+		</svg>
+	`))
+
+	// FolderPlus 是新建仓库 / 添加文件夹的图标。
+	FolderPlus = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h8A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-14A1.5 1.5 0 0 1 3 18.5z"/>
+			<path d="M12 11.5v5M9.5 14h5"/>
+		</svg>
+	`))
+
+	// Link 是链接图标。
+	Link = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.8"/>
+			<path d="M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3"/>
+		</svg>
+	`))
+
+	// Eye 是阅读视图的图标。
+	Eye = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+			<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+		</svg>
+	`))
+
+	// Code 是源码视图的图标。
+	Code = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="m8 8-4.5 4L8 16"/>
+			<path d="m16 8 4.5 4L16 16"/>
+		</svg>
+	`))
+
+	// Save 是保存图标。
+	Save = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M5 3h11l3 3v15H5z"/>
+			<path d="M8 3v6h7V3M8 21v-7h8v7"/>
+		</svg>
+	`))
+
+	// Refresh 是刷新图标。
+	Refresh = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M20 5v5h-5"/>
+			<path d="M19.5 10a8 8 0 1 0 .5 4"/>
+		</svg>
+	`))
+
+	// ChevronRight 是向右的折叠箭头。
+	ChevronRight = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="m9.5 6 6 6-6 6"/>
+		</svg>
+	`))
+
+	// Flag 是待办重要级的旗帜图标。
+	Flag = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M6 21V4"/>
+			<path d="M6 4.5h11.5L15 9.5l2.5 5H6z"/>
+		</svg>
+	`))
+
+	// ArrowUp 是上移 / 高优先级的箭头。
+	ArrowUp = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M12 19V5"/>
+			<path d="m6 11 6-6 6 6"/>
+		</svg>
+	`))
+
+	// ArrowLeft 是返回图标。
+	ArrowLeft = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M19 12H5"/>
+			<path d="m11 6-6 6 6 6"/>
+		</svg>
+	`))
+
+	// ExternalLink 是在外部打开 / 在文件夹中显示的图标。
+	ExternalLink = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M14 4h6v6"/>
+			<path d="m20 4-9 9"/>
+			<path d="M19 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5.5"/>
+		</svg>
+	`))
+
+	// Check 是对勾图标。
+	Check = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="m5 12.5 4.5 4.5L19 7"/>
+		</svg>
+	`))
+
+	// MoreHorizontal 是“更多”图标。
+	MoreHorizontal = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M6 12h.01M12 12h.01M18 12h.01"/>
+		</svg>
+	`))
+
+	// Vault 是文稿仓库的图标：一个书架。
+	Vault = ui.MustParseSVG([]byte(`
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M4 4h16v16H4z"/>
+			<path d="M9 4v16"/>
+			<path d="M12.5 8h4M12.5 12h4M12.5 16h4"/>
+		</svg>
+	`))
+
 	IconSVG = ui.MustParseSVG([]byte(`
 		<svg width="100%" height="100%" viewBox="0 0 256 256" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
 			<g transform="matrix(0.924682,0,0,0.924682,6.317782,0.823411)">
-				<path d="M222.608,209.979C222.608,209.979 202.826,231.492 181.288,231.492C159.749,231.492 145.837,209.979 121.743,209.979C97.649,209.979 79.096,226.912 66.854,230.651C65.296,231.126 63.429,231.374 61.408,231.459C55.52,231.716 49.782,229.557 45.524,225.481C41.267,221.405 38.859,215.766 38.859,209.872C38.845,175.321 38.845,101.795 38.845,65.201C38.845,53.26 48.525,43.579 60.466,43.579C96.143,43.579 166.942,43.579 202.659,43.579C208.41,43.579 213.925,45.864 217.991,49.93C222.058,53.996 224.342,59.512 224.342,65.262C224.342,100.34 224.342,165.647 224.342,165.647" style="fill:none;stroke:rgb(223,226,255);stroke-width:19.47px;"/>
+				<path d="M222.608,209.979C222.608,209.979 202.826,231.492 181.288,231.492C159.749,231.492 145.837,209.979 121.743,209.979C97.649,209.979 79.096,226.912 66.854,230.651C65.296,231.126 63.429,231.374 61.408,231.459C55.52,231.716 49.782,229.557 45.524,225.481C41.267,221.405 38.859,215.766 38.859,209.872C38.845,175.321 38.845,101.795 38.845,65.201C38.845,53.26 48.525,43.579 60.466,43.579C96.143,43.579 166.942,43.579 202.659,43.579C208.41,43.579 213.925,45.864 217.991,49.93C222.058,53.996 224.342,59.512 224.342,65.262C224.342,100.34 224.342,165.647 224.342,165.647" style="fill:none;stroke:currentColor;stroke-width:19.47px;"/>
 			</g>
 			<g transform="matrix(0.924682,0,0,0.924682,8.155029,17.213848)">
-				<path d="M83.791,84.931L175.422,84.931" style="fill:none;stroke:rgb(223,226,255);stroke-width:19.47px;"/>
+				<path d="M83.791,84.931L175.422,84.931" style="fill:none;stroke:currentColor;stroke-width:19.47px;"/>
 			</g>
 			<g transform="matrix(0.924682,0,0,0.924682,8.155029,60.928717)">
-				<path d="M83.791,84.931L175.422,84.931" style="fill:none;stroke:rgb(223,226,255);stroke-width:19.47px;"/>
+				<path d="M83.791,84.931L175.422,84.931" style="fill:none;stroke:currentColor;stroke-width:19.47px;"/>
 			</g>
 		</svg>
 	`))

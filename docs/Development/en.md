@@ -1,28 +1,51 @@
 # Development and Construction
 
-> [!warning]
-> The development documentation has not been updated yet, and some of its contents are no longer suitable for the current version
-
 ## ◈ Requirements
 
 - Go 1.27 or later
-- MyGo CLI: the project pins the version as a `tool` dependency in `go.mod`; call it directly with `go tool mygo`, no separate installation required
-- Building installers requires platform tools such as NSIS (Windows installer); see the [MyGo distribution docs](https://mygo.run/docs/distribution)
+- MyGo CLI: the project pins its version as a `tool` dependency in `go.mod`; call it with `go tool mygo`
+- Building installers needs platform tools such as NSIS (Windows); see the [MyGo distribution docs](https://mygo.run/docs/distribution)
 
 ## ◈ Development
 
 ```bash
-go tool mygo dev      # Compile, launch the app, and automatically restart after Go code changes
-go test ./...         # Unit tests and UI interaction tests
+go tool mygo dev      # Compile, launch, and restart after Go code changes
+go test ./...         # Unit tests (entity / repository / service)
 go vet ./...          # Static checks
+go tool mygo vet .    # MyGo native UI checks (signal reads, element creation, …)
 gofmt -l .            # Check formatting
 ```
 
-UI previews are rendered as PNGs during tests (one each for light, dark, filtering, and dialogs):
+## ◈ Project layout
 
-```bash
-go test ./internal/view -run TestPreview -v
+The code follows feature slices; dependencies point one way:
+
+```txt
+main → app → workspace → features → shared
 ```
+
+```text
+main.go                    Entry: version, single instance, window, event loop
+internal/app/              Assembly: database, dependency injection, window, backup, update
+internal/shared/           Shared: clock / components / database / design /
+                           feedback / lang (with locales) / platform / utils
+internal/features/         Business slices (no imports between them):
+                           studylog, journal, todo, documents, settings, wallpaper
+internal/workspace/        Composition: title bar, records mode, overview, global overlays
+```
+
+Inside a feature:
+
+```txt
+entity.go       pure data and local logic
+repository.go   the interface a feature needs
+service.go      use cases and in-memory signals
+sqlite_repo.go  the SQL implementation
+schema.go       tables and Migrate
+page.go         MyGo native UI
+```
+
+See [Architecture.md](../Architecture.md) for details.
 
 ## ◈ Build
 
@@ -31,94 +54,103 @@ go tool mygo build                 # Current platform
 go tool mygo build -platform windows/amd64,darwin/arm64
 ```
 
-Artifacts are placed in `build/`. Windows produces an installer, macOS produces `.app` and `.dmg`, and Linux produces `.tar.gz` and an install script.
+Artifacts go to `build/`. Windows produces an installer, macOS a `.app` and `.dmg`, Linux a `.tar.gz`
+and an install script.
+
+The version has a single source: `version` in `mygo.json`. `main` embeds it and calls `SetVersion`,
+so Settings and the updater read it; the matching `## <version>` section of `CHANGELOG.md` becomes the
+release notes.
 
 ## ◈ Data
 
-The database file is `data/flowlog.db` (SQLite). Its location varies by run mode:
+Since 0.7.0 the code and the database are redesigned; 0.6.x databases and backups are not compatible.
+Everything lives under an “app root”:
 
-| Run mode                        | Data directory                                                                                                       |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `go tool mygo dev` / `go run .` | `./data` under the project                                                                                           |
-| Installed app                   | Windows `%APPDATA%\FlowLog\data`, macOS `~/Library/Application Support/FlowLog/data`, Linux `~/.config/FlowLog/data` |
-| `FLOWLOG_DATA` set              | Use that directory (convenient for synced drives)                                                                    |
+| Run mode                        | App root                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `go tool mygo dev` / `go run .` | the project directory                                                    |
+| Installed app                   | `%APPDATA%\FlowLog` on Windows, `~/Library/Application Support/FlowLog` on macOS, `~/.config/FlowLog` on Linux |
+| `FLOWLOG_DATA` set              | that directory (tests, or a synced folder)                               |
 
-Schema:
+Layout under the root:
 
-| Table      | Contents                                                            |
-| ---------- | ------------------------------------------------------------------- |
-| `days`     | Dates with study notes                                              |
-| `entries`  | Study records belonging to a day                                    |
-| `points`   | Key points belonging to a record                                    |
-| `todos`    | Todos: content, completion status, creation date, optional due date |
-| `settings` | Key-value settings (appearance, name, automatic backup)             |
+| Path                | Contents                                          |
+| ------------------- | ------------------------------------------------- |
+| `data/flowlog.db`   | SQLite database                                   |
+| `data/backups/`     | automatic backups (JSON)                          |
+| `document/`         | default Markdown vault for the documents mode     |
+| `cache/wallpaper/`  | daily image cache, last 7 days only               |
+| `window-state.json` | window position and size                          |
 
-Study notes are written transactionally: a save either fully succeeds or fully rolls back. Todos are read and written one by one.
+On startup, a database from an older version (no application id of ours) or from a newer version is
+renamed to `flowlog-legacy-<timestamp>.db` beside it and a fresh one is created: old data is neither
+migrated nor deleted.
 
-Databases from older versions (0.3 and earlier) are automatically upgraded on startup, and existing data is preserved.
+Each feature's `schema.go` creates its own tables, run in one transaction at startup. Main tables:
+`study_entries`, `study_points`, `journal_entries`, `todos`, `doc_vaults`, `doc_links`, `settings`.
 
-**Backup and Migration**
+**Backups**: Settings can export and restore a JSON backup (`format=1`: settings, study log, journal,
+todos, document vaults and links). An automatic backup is written on the first launch of each day to
+`data/backups/`, keeping 14 copies by default (configurable); restoring first writes a
+“before restore” copy. Old `format=3` backups can no longer be restored.
 
-- **Automatic backup**: on the first launch each day, write all data to `backups/flowlog-auto-<date>-<time>.json`, keeping the latest 14 copies by default; you can turn it off, adjust the number of copies, or back up immediately in Settings.
-- **Export backup**: generate a JSON file containing all study notes, todos, and settings.
-- **Restore from backup**: select a backup file to overwrite all current data (with a second confirmation); before overwriting, a `flowlog-before-restore-*.json` file is automatically saved, so you can recover if you restore the wrong file.
+## ◈ Internationalization
 
-## ◈ Automatic Updates
+Messages live in `internal/shared/lang/locales/zh-Hans.json` (the source language) and `en.json`;
+the code calls generated accessors such as `locales.Xxx()`. After adding or changing messages:
 
-The app uses MyGo's update mechanism: update packages are signed with an Ed25519 private key, and the app has the corresponding public key built in. After startup, it automatically checks, downloads, verifies, and replaces files, then restarts to take effect.
-
-### Release Process
-
-1. Change `version` in `mygo.json` and add a `## <version>` section to `CHANGELOG.md`.
-2. Commit and tag: `git tag v0.x.x && git push origin v0.x.x`.
-3. GitHub Actions reads the CHANGELOG for that version as release notes, creates a draft Release, and builds/uploads artifacts in parallel on three platforms.
-4. After all succeed, it publishes automatically; installed apps will see the new version on the next check.
-
-The workflow is at [.github/workflows/release.yml](.github/workflows/release.yml).
-
-### One-time Configuration
-
-In the repository's **Settings → Secrets and variables → Actions**, add:
-
-| Secret                     | Content                                     |
-| -------------------------- | ------------------------------------------- |
-| `MYGO_UPDATER_PRIVATE_KEY` | Full contents of the `mygo-update.key` file |
-
-The private key is generated by `go tool mygo keygen` and is located by default under `mygo/update-keys/` in the user config directory.
-
-Loss of the private key means you can no longer push updates to installed users; back it up carefully.
-
-Optional (official signing to avoid macOS Gatekeeper and Windows SmartScreen blocks): see [MyGo app signing](https://mygo.run/docs/github-actions).
-
-### How Updates Take Effect
-
-- Installed apps check every 24 hours; you can also check manually on the Settings page.
-- After a new version is found, you can download and install it directly on the Settings page; the app restarts automatically after installation.
-- Only updates signed with the same private key are accepted.
-- Development builds (`mygo dev`, `go run`) and package-manager-installed versions do not participate in automatic updates; users can also manually download new versions from Releases.
-
-## ◈ Project Structure
-
-```text
-main.go                  Startup, window, database open/close, release notes
-internal/model/          Data structures (Day / Entry / Point / Todo / Settings)
-internal/store/          SQLite read/write, schema upgrades, backup export and restore
-internal/design/         Design system: MD3 color palette, font sizes, corner radii, motion, icons, base components
-internal/app/            App state and actions: study notes, todos, settings, backup, updates, background image
-internal/pages/          Five pages: Home, Study Notes (including filtering and edit dialogs), Journal, Todos, Settings
-internal/view/           Window shell: root view, sidebar, calendar, global overlays, shortcuts
-resources/               App icon (also embedded into the program)
-docs/                    Development notes and UI screenshots
-.github/workflows/       Three-platform release workflow
+```bash
+go tool mygo generate      # regenerate catalog_gen.go
+go tool mygo i18n check -generated
 ```
 
-The dependency direction is one-way: `design ← app ← pages ← view ← main`.
+## ◈ UI testing and automation
 
-Pages only read state and call actions; the state layer does not draw the UI; the design system knows nothing about business logic.
+MyGo's automation plugin drives a real window: screenshots, element trees, clicks, typing.
 
-In the `docs` folder, the `showPNG` folder is used for screenshots displayed in the README, and the `screenshots` folder is used for generated UI test screenshots.
+```bash
+go build -tags e2e -o .scratch/app.exe .
+MYGO_AUTOMATION=.scratch/app.sock FLOWLOG_DATA=.scratch/data .scratch/app.exe
 
-## ◈ Known Limitations
+mygo-automation open --socket .scratch/app.sock
+mygo-automation snapshot -i          # elements with their keys
+mygo-automation press key=study-add --settle
+mygo-automation fill key=editor-subject "Computer Organization"
+mygo-automation screenshot .scratch/shot.png
+mygo-automation close
+```
 
-- Automatic updates depend on GitHub Releases and require the repository to be public or use an accessible HTTPS address.
-- Currently only supports a single window and local single-user data.
+`mygo-automation skills` prints the full guide for the installed version. Release builds omit the
+`e2e` tag, so the plugin is not shipped.
+
+## ◈ Auto-updates
+
+Updates are signed with an Ed25519 key whose public key is in `mygo.json`; the app checks, downloads,
+verifies and replaces files, then restarts.
+
+### Release flow
+
+1. Bump `version` in `mygo.json` and add a `## <version>` section to `CHANGELOG.md`.
+2. Commit and tag: `git tag v0.x.x && git push origin v0.x.x`.
+3. GitHub Actions uses that CHANGELOG section as the release body, creates a draft release, builds on
+   all three platforms and uploads the artifacts.
+4. When everything succeeds the release is published; installed apps see it on the next check.
+
+See [.github/workflows/release.yml](../../.github/workflows/release.yml).
+
+### One-time setup
+
+Add to **Settings → Secrets and variables → Actions**:
+
+| Secret                     | Contents                         |
+| -------------------------- | -------------------------------- |
+| `MYGO_UPDATER_PRIVATE_KEY` | the whole `mygo-update.key` file |
+
+Generate the key with `go tool mygo keygen`; back it up: without it you cannot ship updates to
+installed users.
+
+## ◈ Known limits
+
+- Auto-update needs GitHub Releases, or an accessible HTTPS server.
+- One window, local single-user data; only one instance may run at a time.
+- Document images are local files relative to the document; network images are not loaded.

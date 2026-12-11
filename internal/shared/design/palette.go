@@ -1,6 +1,5 @@
 // Package design 是流记的界面设计系统
 //
-//
 // 配色遵循 Material Design 3 的角色划分：primary / secondary / tertiary 三组强调色，
 // surface 由低到高五个 container 层级，再加上 outline 与 on-* 文字色。
 package design
