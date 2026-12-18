@@ -8,3 +8,7 @@ mygo_windows_*.syso
 
 # 本地数据（SQLite 数据库与旧版 JSON）
 /data/
+
+.scratch
+cache
+document

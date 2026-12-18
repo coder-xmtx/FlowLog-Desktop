@@ -1,3 +1,10 @@
+> [!warning]
+> 此仓库已归档，暂停维护。
+>
+> 第一次开发的太糟糕了，而且我也没多少时间和精力了。
+>
+> AI几乎磨灭了我的开发兴趣。
+
 <p align="center">
   <img src="resources/icon.png" width="72" alt="流记 FlowLog 图标">
 </p>
@@ -9,7 +16,7 @@
 <p align="center">一个记录每日学习情况的桌面应用：按科目、章节与要点组织学记，以及简单记录随笔和待办</p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> ·
+  简体中文 ·
   <a href="README.en.md">English</a>
 </p>
 
