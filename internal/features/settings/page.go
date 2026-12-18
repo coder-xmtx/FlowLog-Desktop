@@ -88,29 +88,44 @@ type Env interface {
 //
 // 参数 service 是设置服务，env 是应用环境（路径、备份、更新）。
 func Page(service *Service, env Env) ui.Element {
-	palette := design.PaletteOf()
-	window := ui.Current()
+	window := ui.Current().Size()
+	// 宽窗口用两列排布，避免设置卡片孤零零地缩在中间、左右大片留白；
+	// 窗口变窄时退回单列，保证内容不被压扁。
+	stacked := func() bool { return window.Get().Width < 1080 }
 
 	return ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
-		components.PageHeader(locales.SettingsTitle(), locales.SettingsSubtitle, nil)
-
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
 				ui.Column().Style(
 					s.Width(s.Fill), s.MaxWidth(design.PageMaxWidth),
-					s.Padding(2, 32, 40), s.Gap(16),
+					s.Padding(26, 32, 40),
 				).Children(func() {
-					appearanceSection(service)
-					accountSection(service)
-					dataSection(service, env)
-					cacheSection(env)
-					shortcutsSection()
-					aboutSection(env)
+					ui.Show(stacked, func() {
+						ui.Column().Style(s.Gap(16)).Children(func() {
+							appearanceSection(service)
+							accountSection(service)
+							dataSection(service, env)
+							cacheSection(env)
+							shortcutsSection()
+							aboutSection(env)
+						})
+					}, func() {
+						ui.Row().Style(s.Gap(16), s.Align(s.Start)).Children(func() {
+							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(16)).Children(func() {
+								appearanceSection(service)
+								accountSection(service)
+								dataSection(service, env)
+							})
+							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(16)).Children(func() {
+								cacheSection(env)
+								shortcutsSection()
+								aboutSection(env)
+							})
+						})
+					})
 				})
 			})
 		})
-		_ = palette
-		_ = window
 	})
 }
 
@@ -118,7 +133,6 @@ func Page(service *Service, env Env) ui.Element {
 //
 // 参数 service 是设置服务。
 func appearanceSection(service *Service) {
-	palette := design.PaletteOf()
 	components.SectionCard(locales.SettingsAppearance(), locales.SettingsAppearanceDescription(), func() {
 		themeChoice := ui.NewSignal(themeIndex(service.Settings().Peek().Theme))
 		ui.Watch(func() Theme { return service.Settings().Get().Theme }, func(value Theme, _ Theme) {
@@ -131,7 +145,7 @@ func appearanceSection(service *Service) {
 				service.SetTheme(theme)
 			}
 		})
-		components.IconSegmentedButton("settings-theme", themeChoice, 420,
+		components.IconSegmentedButton("settings-theme", themeChoice, 470,
 			components.SegmentOption{Icon: icon.Moon, Label: locales.SettingsThemeDark()},
 			components.SegmentOption{Icon: icon.Sun, Label: locales.SettingsThemeLight()},
 			components.SegmentOption{Icon: icon.Monitor, Label: locales.SettingsThemeSystem()},
@@ -140,10 +154,11 @@ func appearanceSection(service *Service) {
 
 		components.Divider()
 
-		languageChoice := ui.NewSignal(0)
+		languageIndex := 0
 		if service.Settings().Peek().Language == LanguageEnglish {
-			languageChoice.Set(1)
+			languageIndex = 1
 		}
+		languageChoice := ui.NewSignal(languageIndex)
 		ui.Watch(func() Language { return service.Settings().Get().Language }, func(value Language, _ Language) {
 			index := 0
 			if value == LanguageEnglish {
@@ -162,12 +177,11 @@ func appearanceSection(service *Service) {
 				service.SetLanguage(value)
 			}
 		})
-		components.IconSegmentedButton("settings-language", languageChoice, 420,
+		components.IconSegmentedButton("settings-language", languageChoice, 470,
 			components.SegmentOption{Icon: icon.Globe, Label: locales.SettingsLanguageChinese()},
 			components.SegmentOption{Icon: icon.LetterA, Label: locales.SettingsLanguageEnglish()},
 		)
 		components.Subtitle(locales.SettingsLanguageHint())
-		_ = palette
 	})
 }
 
@@ -289,22 +303,16 @@ func autoBackupRow(service *Service, env Env) {
 		ui.Switch(auto, "").Key("settings-auto-backup").
 			Label(locales.SettingsBackupAutoHint()).
 			Tooltip(locales.SettingsBackupAutoHint())
-		ui.Text(locales.SettingsBackupAutoHint()).Style(
+		ui.Spacer()
+		ui.Text(locales.SettingsBackupKeep()).Style(
 			s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
 		)
-		ui.Spacer()
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.SettingsBackupKeep()).Style(
-				s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
-			)
-			ui.NumberInput(keep, BackupKeepMin, BackupKeepMax, 1).
-				Label(locales.SettingsBackupKeep()).
-				Style(s.Width(120))
-			ui.Text(locales.SettingsBackupCopiesUnit()).Style(
-				s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
-			)
-		})
+		components.NumberStepper(keep, BackupKeepMin, BackupKeepMax, 1, locales.SettingsBackupKeep())
+		ui.Text(locales.SettingsBackupCopiesUnit()).Style(
+			s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
+		)
 	})
+	components.Subtitle(locales.SettingsBackupAutoHint())
 
 	ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 		ui.Text(func() string {
@@ -345,15 +353,17 @@ func cacheRow(key, label, path string, env Env) {
 	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 		ui.Text(label).Style(
 			s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
-			s.Width(120), s.NoShrink(true),
+			s.Width(96), s.NoShrink(true), s.LineHeight(1.4),
 		)
 		ui.Box().Style(
 			s.Grow(1), s.Padding(7, 10), s.Radius(design.RadiusXS),
 			s.Background(design.InsetSurface()),
 		).Children(func() {
+			// 路径通常较长且没有空格：允许任意位置换行，最多两行，避免被截断。
 			ui.Text(path).Style(
 				s.FontSize(design.FontTiny), s.Font("monospace"),
-				s.SingleLine(true), s.TextColor(palette.OnSurfaceVariant),
+				s.BreakAll(true), s.MaxLines(2), s.LineHeight(1.4),
+				s.TextColor(palette.OnSurfaceVariant),
 			).Tooltip(path).Selectable()
 		})
 		components.IconButton("settings-open-cache-"+key, locales.SettingsCacheOpen(), icon.FolderOpen, func() {

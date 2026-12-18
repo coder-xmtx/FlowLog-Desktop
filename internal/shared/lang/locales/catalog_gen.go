@@ -4534,6 +4534,54 @@ func (msgs Messages) DocsVaultRemoveMessage() string {
 	return Catalog.Format(msgs.locale, "docsVaultRemoveMessage", nil)
 }
 
+// DocsRenameFailed says "重命名失败"
+// in the language the app shows.
+func DocsRenameFailed() string {
+	return i18n.Say(func(l string) string { return In(l).DocsRenameFailed() })
+}
+
+// DocsRenameFailed says "重命名失败"
+// in the language of msgs.
+func (msgs Messages) DocsRenameFailed() string {
+	return Catalog.Format(msgs.locale, "docsRenameFailed", nil)
+}
+
+// DocsRenameExists says "同名文件已经存在"
+// in the language the app shows.
+func DocsRenameExists() string {
+	return i18n.Say(func(l string) string { return In(l).DocsRenameExists() })
+}
+
+// DocsRenameExists says "同名文件已经存在"
+// in the language of msgs.
+func (msgs Messages) DocsRenameExists() string {
+	return Catalog.Format(msgs.locale, "docsRenameExists", nil)
+}
+
+// DocsRenameEmpty says "文件名不能为空"
+// in the language the app shows.
+func DocsRenameEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).DocsRenameEmpty() })
+}
+
+// DocsRenameEmpty says "文件名不能为空"
+// in the language of msgs.
+func (msgs Messages) DocsRenameEmpty() string {
+	return Catalog.Format(msgs.locale, "docsRenameEmpty", nil)
+}
+
+// DocsRenamePlaceholder says "文件名（可省略 .md）"
+// in the language the app shows.
+func DocsRenamePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).DocsRenamePlaceholder() })
+}
+
+// DocsRenamePlaceholder says "文件名（可省略 .md）"
+// in the language of msgs.
+func (msgs Messages) DocsRenamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "docsRenamePlaceholder", nil)
+}
+
 // DocsLinkFailed says "链接文件失败"
 // in the language the app shows.
 func DocsLinkFailed() string {

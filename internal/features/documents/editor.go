@@ -61,6 +61,10 @@ func editorToolbar(service *Service, state *pageState) ui.Element {
 		viewToggle(state)
 		saveButton(service)
 		components.OutlinedButton("docs-save-as", locales.DocsSaveAs(), nil, service.SaveAs)
+		components.IconButton("docs-rename", locales.CommonRename(), icon.Pen, func() {
+			state.renameDraft.Set(service.Open().Peek().Name)
+			state.renameOpen.Set(true)
+		})
 		ui.Show(func() bool {
 			return canLinkCurrent(service)
 		}, func() {
@@ -207,18 +211,18 @@ func canLinkCurrent(service *Service) bool {
 	return current.Path != "" && current.External && !isCurrentLinked(service)
 }
 
-// previewView 返回阅读视图：正文限宽居中，随窗口滚动。
+// previewView 返回阅读视图：正文靠左排版、限制最大宽度，随窗口滚动。
 //
 // 参数 service 是文稿服务，state 是页面状态（复用它的 Markdown 选项）。
 func previewView(service *Service, state *pageState) ui.Element {
 	scroll := ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill))
 	scroll.Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			markdown.View(
 				func() string { return service.Open().Get().Content },
 				state.markdownOptions,
 			).Style(
-				s.Padding(32, 48), s.MaxWidth(design.ReadingMaxWidth), s.Width(s.Fill),
+				s.Padding(28, 44), s.MaxWidth(design.ReadingMaxWidth), s.Width(s.Fill),
 			)
 		})
 	})

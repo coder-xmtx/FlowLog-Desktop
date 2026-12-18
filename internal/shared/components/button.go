@@ -42,7 +42,7 @@ func IconButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick func())
 func FilledButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(design.ButtonHeight), s.Padding(0, 20), s.Radius(design.RadiusFull),
+		s.Height(design.ButtonHeight), s.Padding(0, 14), s.Radius(design.RadiusFull),
 		s.Gap(8), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.Background(palette.Primary), s.TextColor(palette.OnPrimary),
 		s.Hover(s.Background(palette.Primary.Mix(palette.OnPrimary, 0.10))),
@@ -63,7 +63,7 @@ func FilledButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick func(
 func DangerButton[V ui.StringValue](key any, label V, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(design.ButtonHeight), s.Padding(0, 20), s.Radius(design.RadiusFull),
+		s.Height(design.ButtonHeight), s.Padding(0, 14), s.Radius(design.RadiusFull),
 		s.Gap(8), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.Background(palette.Error), s.TextColor(palette.OnError),
 		s.Hover(s.Background(palette.Error.Mix(palette.OnError, 0.10))),
@@ -83,7 +83,7 @@ func DangerButton[V ui.StringValue](key any, label V, onClick func()) ui.Element
 func TonalButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(design.ButtonHeight), s.Padding(0, 18), s.Radius(design.RadiusFull),
+		s.Height(design.ButtonHeight), s.Padding(0, 14), s.Radius(design.RadiusFull),
 		s.Gap(8), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.Background(palette.SecondaryContainer), s.TextColor(palette.OnSecondaryContainer),
 		s.Hover(s.Background(palette.SecondaryContainer.Mix(palette.OnSecondaryContainer, 0.08))),
@@ -102,7 +102,7 @@ func TonalButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick func()
 func OutlinedButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(design.ButtonHeight), s.Padding(0, 18), s.Radius(design.RadiusFull),
+		s.Height(design.ButtonHeight), s.Padding(0, 14), s.Radius(design.RadiusFull),
 		s.Gap(8), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.BorderWidth(1), s.BorderColor(palette.Outline),
 		s.TextColor(palette.Primary),
@@ -122,7 +122,7 @@ func OutlinedButton[V ui.StringValue](key any, label V, svg *ui.SVG, onClick fun
 func TextButton[V ui.StringValue](key any, label V, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(36), s.Padding(0, 14), s.Radius(design.RadiusFull),
+		s.Height(34), s.Padding(0, 10), s.Radius(design.RadiusFull),
 		s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.TextColor(palette.Primary),
 		s.Hover(s.Background(palette.Primary.Alpha(0.08))),
@@ -143,7 +143,7 @@ func TextButton[V ui.StringValue](key any, label V, onClick func()) ui.Element {
 func DangerTextButton[V ui.StringValue](key any, label V, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(36), s.Padding(0, 14), s.Radius(design.RadiusFull),
+		s.Height(34), s.Padding(0, 10), s.Radius(design.RadiusFull),
 		s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.TextColor(palette.Error),
 		s.Hover(s.Background(palette.Error.Alpha(0.08))),
@@ -163,7 +163,7 @@ func DangerTextButton[V ui.StringValue](key any, label V, onClick func()) ui.Ele
 func MenuButton[V ui.StringValue](key any, label V, onClick func()) ui.Element {
 	palette := design.PaletteOf()
 	button := ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(36), s.Padding(0, 10), s.Radius(design.RadiusXS),
+		s.Height(34), s.Padding(0, 8), s.Radius(design.RadiusXS),
 		s.NoShrink(true), s.Align(s.Center),
 		s.TextColor(palette.OnSurface),
 		s.Hover(s.Background(palette.OnSurface.Alpha(0.08))),
@@ -182,7 +182,7 @@ func MenuButton[V ui.StringValue](key any, label V, onClick func()) ui.Element {
 func BusyButton(label string) ui.Element {
 	palette := design.PaletteOf()
 	return ui.Row().Style(
-		s.Height(design.ButtonHeight), s.Padding(0, 18), s.Radius(design.RadiusFull),
+		s.Height(design.ButtonHeight), s.Padding(0, 14), s.Radius(design.RadiusFull),
 		s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.BorderWidth(1), s.BorderColor(palette.OutlineVariant),
 	).Children(func() {
@@ -231,7 +231,7 @@ func IconSegmentedButton(key any, choice *ui.Signal[int], width float32, opts ..
 	palette := design.PaletteOf()
 	parts := ui.SegmentedBase(choice)
 	track := parts.Group.Key(key).Style(
-		s.Height(44), s.Width(width), s.Padding(4), s.Radius(design.RadiusFull),
+		s.Height(40), s.Width(width), s.Padding(3), s.Radius(design.RadiusFull),
 		s.Gap(2), s.NoShrink(true), s.Background(palette.SurfaceContainerHigh),
 	)
 	selectedSurface := s.LightDark(design.Light().SurfaceContainerLowest, design.Dark().SurfaceContainerHighest)
@@ -241,7 +241,7 @@ func IconSegmentedButton(key any, choice *ui.Signal[int], width float32, opts ..
 			selected := func() bool { return choice.Get() == index }
 			segment := parts.Segment()
 			segment.Style(
-				s.Grow(1), s.Height(36), s.Radius(design.RadiusFull), s.Gap(8),
+				s.Grow(1), s.Height(32), s.Radius(design.RadiusFull), s.Gap(8),
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Hover(s.Background(palette.Primary.Alpha(0.06))),
 				s.Dynamic(func() s.Attr {

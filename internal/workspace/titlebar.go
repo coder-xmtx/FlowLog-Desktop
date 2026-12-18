@@ -26,16 +26,14 @@ func TitleBar(deps Deps, current Mode, onMode func(Mode)) ui.Element {
 	)
 
 	bar.Children(func() {
-		// 左：应用图标与名字。点击回到记录模式的概览页。
+		// 左：应用图标与名字。只是标识与拖动区域，不做点击跳转。
 		brand := ui.Row().Style(
 			s.Height(s.Fill), s.Align(s.Center), s.Gap(8),
-			s.Padding(0, 6), s.Radius(design.RadiusXS),
-			s.Cursor(s.CursorPointer),
-			design.HoverLayer(palette.OnSurface),
+			s.Padding(0, 6),
 		).DragWindow()
 		brand.Children(func() {
 			ui.Icon(icon.IconSVG).Style(
-				s.Width(22), s.Height(22),
+				s.Width(20), s.Height(20),
 				s.TextColor(palette.Primary), s.NoShrink(true),
 			)
 			ui.Text(locales.AppName()).Style(
@@ -43,7 +41,6 @@ func TitleBar(deps Deps, current Mode, onMode func(Mode)) ui.Element {
 				s.TextColor(palette.Primary), s.SingleLine(true),
 			)
 		})
-		brand.OnClick(func() { onMode(ModeRecords) })
 
 		dragLeft := ui.Box().Style(s.Grow(1), s.Height(s.Fill)).DragWindow()
 
@@ -97,7 +94,7 @@ func windowButton(key any, label string, svg *ui.SVG, danger bool, onClick func(
 	}
 
 	button := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
-		s.Width(40), s.Height(32), s.Radius(design.RadiusXS),
+		s.Width(36), s.Height(28), s.Radius(design.RadiusXS),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Background(s.Transparent),
 		s.TextColor(palette.OnSurfaceVariant),

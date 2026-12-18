@@ -109,48 +109,55 @@ func entryCard(service *Service, entry Entry) {
 	relativeDay := utils.RelativeDay(entry.Date)
 	clockText := utils.FormatClock(entry.CreatedAt)
 
-	card := ui.Column().Key("journal-entry-"+entry.ID).Style(
-		s.Padding(20, 22), s.Gap(10), s.Radius(design.RadiusMD),
+	// 随笔卡片也采用“左侧色条 + 右侧内容”的层次：日期是眉标，正文是主体。
+	card := ui.Row().Key("journal-entry-"+entry.ID).Style(
+		s.Align(s.Stretch), s.Gap(12), s.Padding(18),
+		s.Radius(design.RadiusMD),
 		s.Background(design.CardSurface()), design.CardShadow(),
 	)
 	card.OnHover(func(hovering bool) { hovered.Set(hovering) })
 
 	card.Children(func() {
-		ui.Row().Style(s.Gap(9), s.Align(s.Center)).Children(func() {
-			ui.Text(utils.DisplayDate(entry.Date)).Style(
-				s.FontSize(design.FontHeading), s.FontWeight(600),
-				s.SingleLine(true), s.TextColor(palette.OnSurface),
-			)
-			ui.Text(utils.Weekday(utils.MustDate(entry.Date))).Style(
-				s.FontSize(design.FontSmall), s.SingleLine(true),
-				s.TextColor(palette.OnSurfaceVariant),
-			)
-			if relativeDay != "" {
-				components.Chip(relativeDay, components.TonePrimary)
-			}
-			ui.Spacer()
-			if clockText != "" {
-				ui.Text(clockText).Style(
+		ui.Box().Style(
+			s.Width(3), s.Radius(2), s.Background(palette.Secondary.Alpha(0.55)),
+		)
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(8)).Children(func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Text(utils.DisplayDate(entry.Date)).Style(
+					s.FontSize(design.FontLead), s.FontWeight(600),
+					s.SingleLine(true), s.TextColor(palette.OnSurface),
+				)
+				ui.Text(utils.Weekday(utils.MustDate(entry.Date))).Style(
 					s.FontSize(design.FontCaption), s.SingleLine(true),
 					s.TextColor(palette.OnSurfaceVariant),
 				)
-			}
-			hoveringButton(components.IconButton(
-				"journal-edit-"+entry.ID, locales.JournalEditEntry(), icon.Pen,
-				func() { service.OpenEditor(entry.Date, entry.ID) },
-			), hovered)
-			hoveringButton(components.IconButton(
-				"journal-delete-"+entry.ID, locales.JournalDelete(), icon.Trash,
-				func() { service.AskDelete(entry.ID) },
-			), hovered)
-		})
+				if relativeDay != "" {
+					components.Chip(relativeDay, components.ToneSecondary)
+				}
+				ui.Spacer()
+				if clockText != "" {
+					ui.Text(clockText).Style(
+						s.FontSize(design.FontCaption), s.SingleLine(true),
+						s.TextColor(palette.OnSurfaceVariant),
+					)
+				}
+				hoveringButton(components.IconButton(
+					"journal-edit-"+entry.ID, locales.JournalEditEntry(), icon.Pen,
+					func() { service.OpenEditor(entry.Date, entry.ID) },
+				), hovered)
+				hoveringButton(components.IconButton(
+					"journal-delete-"+entry.ID, locales.JournalDelete(), icon.Trash,
+					func() { service.AskDelete(entry.ID) },
+				), hovered)
+			})
 
-		ui.Spans(func() []ui.Span {
-			return highlightSpans(entry.Content, service.Query().Get(), palette)
-		}).Style(
-			s.FontSize(design.FontBody), s.TextColor(palette.OnSurface),
-			s.LineHeight(1.65),
-		)
+			ui.Spans(func() []ui.Span {
+				return highlightSpans(entry.Content, service.Query().Get(), palette)
+			}).Style(
+				s.FontSize(design.FontBody), s.TextColor(palette.OnSurface),
+				s.LineHeight(1.7),
+			)
+		})
 	})
 }
 

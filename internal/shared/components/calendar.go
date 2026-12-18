@@ -54,8 +54,9 @@ func MonthCalendar(
 				})
 
 				ui.Row().Children(func() {
+					// 表头从周日开始，与下面日期格的 offset（time.Weekday 的 0 是周日）一致。
 					for dayIndex := 0; dayIndex < 7; dayIndex++ {
-						weekdayName := utils.WeekdayHead(time.Date(2024, 1, 1+dayIndex, 0, 0, 0, 0, time.Local))
+						weekdayName := utils.WeekdayHead(time.Date(2024, 1, 7+dayIndex, 0, 0, 0, 0, time.Local))
 						ui.Box().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
 							ui.Text(weekdayName).Style(
 								s.FontSize(design.FontTiny), s.TextColor(palette.OnSurfaceVariant),

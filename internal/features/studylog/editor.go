@@ -143,7 +143,7 @@ func editorDateRow(editor *Editor, service *Service, editing bool, date string) 
 		} else {
 			components.Field(locales.FieldDate(), func() {
 				ui.DateInput(editor.Date).Key("editor-date").Label(locales.FieldDate())
-			}, "").Style(s.Width(168))
+			}, "").Style(s.Width(210))
 		}
 		components.Field(locales.FieldSubject(), func() {
 			ui.Autocomplete(editor.Subject, service.Subjects).
@@ -187,11 +187,9 @@ func editorChapterRow(editor *Editor) {
 func editorDurationRow(editor *Editor) {
 	ui.Row().Style(s.Gap(design.SpaceMD), s.Align(s.Start)).Children(func() {
 		components.Field(locales.StudyDurationLabel(), func() {
-			ui.NumberInput(editor.Minutes, 0, 600, 5).
-				Key("editor-minutes").
-				Label(locales.StudyDurationLabel()).
-				Style(s.Width(120))
-		}, "").Style(s.Width(168))
+			components.NumberStepper(editor.Minutes, 0, 600, 5, locales.StudyDurationLabel()).
+				Key("editor-minutes")
+		}, "").Style(s.Width(210))
 		components.Field(locales.FieldNote(), func() {
 			ui.TextArea(editor.Note).
 				Lines(1, 3).

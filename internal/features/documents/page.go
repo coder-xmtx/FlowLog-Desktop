@@ -36,6 +36,10 @@ type pageState struct {
 	focusSource func()
 	// bufferPath 是缓冲区当前对应的文稿路径，用于过滤切换文稿时的旧编辑事件。
 	bufferPath string
+	// renameOpen 控制“重命名”弹窗的显示。
+	renameOpen *ui.Signal[bool]
+	// renameDraft 是重命名弹窗里的文件名草稿。
+	renameDraft *ui.Signal[string]
 }
 
 // Page 返回文稿模式的整块内容：左侧文件树侧边栏，右侧编辑/阅读区。
@@ -52,6 +56,7 @@ func Page(service *Service) ui.Element {
 		sidebarPane(service, state)
 		contentPane(service, state)
 	})
+	renameDialog(service, state)
 	return page
 }
 
@@ -73,6 +78,8 @@ func newPageState(service *Service) *pageState {
 		selectedPath: ui.NewSignal(""),
 		viewIndex:    ui.NewSignal(viewIndexOf(service.Preview().Peek())),
 		dropActive:   ui.NewSignal(false),
+		renameOpen:   ui.NewSignal(false),
+		renameDraft:  ui.NewSignal(""),
 		editorBuffer: editor.NewBuffer(""),
 	}
 	state.editorState = &editor.State{

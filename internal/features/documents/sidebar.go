@@ -195,8 +195,15 @@ func linkedFileRow(service *Service, link LinkedFile) ui.Element {
 // 节点的读取器，label 是这棵树的无障碍名称。文件行在它是当前文稿时用主色。
 func fileTree(service *Service, state *pageState, roots ui.Reader[*Node], label string) ui.Element {
 	palette := design.PaletteOf()
-	colorFor := func(path string) func() s.Color {
+	// kindByPath 记下每个可见行是不是文件夹：选中文件时用来决定要不要打开。
+	isDirByPath := make(map[string]bool)
+	// 行文字颜色：选中行用主色容器上的文字色（否则浅色主色字压在浅色容器上
+	// 几乎看不清），当前打开但未选中的文件用主色，其余用正文色。
+	colorFor := func(path string, row ui.TreeRow) func() s.Color {
 		return func() s.Color {
+			if row.Selected() {
+				return palette.OnPrimaryContainer
+			}
 			if service.Open().Get().Path == path {
 				return palette.Primary
 			}
@@ -221,15 +228,16 @@ func fileTree(service *Service, state *pageState, roots ui.Reader[*Node], label 
 			return node.Children
 		},
 		func(node Node, row ui.TreeRow) {
+			isDirByPath[node.Path] = node.IsDir
 			iconSVG := icon.FileText
 			if node.IsDir {
 				iconSVG = icon.Folder
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
-				rowIcon(iconSVG, colorFor(node.Path), design.FontSmall)
+				rowIcon(iconSVG, colorFor(node.Path, row), design.FontSmall)
 				ui.Text(node.Name).Style(
 					s.FontSize(design.FontSmall), s.SingleLine(true), s.Grow(1),
-					s.TextColor(colorFor(node.Path)),
+					s.TextColor(colorFor(node.Path, row)),
 				)
 			})
 		},
@@ -245,7 +253,23 @@ func fileTree(service *Service, state *pageState, roots ui.Reader[*Node], label 
 			}
 			service.OpenPath(node.Path)
 		})
-	tree.RowStyle(s.Of(s.Padding(0, 6), s.Radius(design.RadiusXS)))
+	// 选中行的配色与悬停底色：选中用主色容器，未选中悬停用淡淡的 state layer。
+	// 文件树是单选：选中一个文件（鼠标点击或键盘上下移动）就打开它，
+	// 选中文件夹则只选中，不打开。
+	ui.Watch(state.selectedPath.Get, func(path string, _ string) {
+		if path == "" || service.Open().Peek().Path == path {
+			return
+		}
+		if isDir, ok := isDirByPath[path]; ok && !isDir {
+			service.OpenPath(path)
+		}
+	})
+
+	tree.SelectionColor(palette.PrimaryContainer).SelectionTextColor(palette.OnPrimaryContainer)
+	tree.RowStyle(s.Of(
+		s.Padding(0, 6), s.Radius(design.RadiusXS),
+		s.Hover(s.Background(palette.OnSurface.Alpha(0.06))),
+	))
 	tree.Style(s.Width(s.Fill))
 	return tree.Element
 }

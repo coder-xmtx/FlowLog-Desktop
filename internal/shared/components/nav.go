@@ -36,20 +36,30 @@ func NavItem(props NavItemProps) ui.Element {
 		return palette.OnSurfaceVariant
 	}
 
+	// 悬停样式按是否选中分开：选中项悬停时只是在主色容器上微微加深，
+	// 不能再用通用的半透明 state layer，否则会把选中底色整块替换掉，
+	// 看起来像又变了一种样式（这是旧版悬停异常的原因）。
 	item := ui.ButtonBase().Key(props.Key).Label(props.Label).Style(
 		s.Height(design.NavItemHeight),
-		s.Padding(0, 14),
+		s.Padding(0, 12),
 		s.Radius(design.RadiusFull),
-		s.Gap(12),
+		s.Gap(10),
 		s.NoShrink(true),
 		s.Align(s.Center),
 		s.TextColor(foreground),
-		design.HoverLayer(palette.OnSurface),
 		s.Dynamic(func() s.Attr {
 			if props.Active {
-				return s.Background(palette.PrimaryContainer)
+				return s.Of(
+					s.Background(palette.PrimaryContainer),
+					s.Hover(s.Background(palette.PrimaryContainer.Mix(palette.OnPrimaryContainer, 0.10))),
+					s.Pressed(s.Background(palette.PrimaryContainer.Mix(palette.OnPrimaryContainer, 0.16))),
+				)
 			}
-			return s.Attr{}
+			return s.Of(
+				s.Background(s.Transparent),
+				s.Hover(s.Background(palette.OnSurface.Alpha(0.08))),
+				s.Pressed(s.Background(palette.OnSurface.Alpha(0.12))),
+			)
 		}),
 	)
 
@@ -87,32 +97,28 @@ type ModeTabProps struct {
 
 // ModeTab 是标题栏中间的模式页签（记录模式 / 文稿模式 / 设置）。
 //
-// 参数 props 见 ModeTabProps。页签高度 34、胶囊形，选中时用主色容器底，
-// 未选中时只用悬停的 state layer，不改变布局尺寸。
+// 参数 props 见 ModeTabProps。它只是图标加文字：选中时文字与图标变为主色，
+// 未选中时是次要文字色，悬停时颜色加深；没有底色块，也不改变布局尺寸。
 func ModeTab(props ModeTabProps) ui.Element {
 	palette := design.PaletteOf()
 	foreground := func() s.Color {
 		if props.Active {
-			return palette.OnPrimaryContainer
+			return palette.Primary
 		}
 		return palette.OnSurfaceVariant
 	}
 
-	tab := ui.ButtonBase().Key(props.Key).Label(props.Label).Tooltip(props.Label).Style(
-		s.Height(34),
-		s.Padding(0, 13),
-		s.Radius(design.RadiusFull),
-		s.Gap(7),
+	// 模式切换不做成“按钮”：平时只是图标 + 文字，选中时变为主色，
+	// 悬停时颜色加深一点，没有底色块也没有 tooltip。
+	tab := ui.ButtonBase().Key(props.Key).Label(props.Label).Style(
+		s.Height(30),
+		s.Padding(0, 8),
+		s.Radius(design.RadiusXS),
+		s.Gap(6),
 		s.NoShrink(true),
 		s.Align(s.Center),
 		s.TextColor(foreground),
-		design.HoverLayer(palette.OnSurface),
-		s.Dynamic(func() s.Attr {
-			if props.Active {
-				return s.Background(palette.PrimaryContainer)
-			}
-			return s.Attr{}
-		}),
+		s.Hover(s.TextColor(palette.OnSurface)),
 	)
 
 	tab.Children(func() {

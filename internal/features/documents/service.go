@@ -453,6 +453,68 @@ func (s *Service) SaveAs() {
 	}()
 }
 
+// RenameCurrent 给当前文稿改名：保持在同一目录，并自动补上 .md 扩展名。
+//
+// 参数 rawName 是用户输入的新文件名（可带或不带 .md）。改名成功返回 true；
+// 失败时由 feedback 提示原因并返回 false，调用方可以保持重命名对话框打开。
+// 已链接的文件会同步更新链接路径；未保存的修改状态保持不变。
+func (s *Service) RenameCurrent(rawName string) bool {
+	current := s.open.Peek()
+	if current.Path == "" {
+		s.fail(locales.DocsRenameFailed(), errors.New(locales.DocsNoOpenDocument()))
+		return false
+	}
+	name := sanitizeFileName(strings.TrimSpace(rawName))
+	if name == "" {
+		s.fail(locales.DocsRenameFailed(), errors.New(locales.DocsRenameEmpty()))
+		return false
+	}
+	name = withMarkdownExt(name)
+	dir := filepath.Dir(current.Path)
+	target := filepath.Join(dir, name)
+	if samePath(target, current.Path) {
+		return true
+	}
+	if _, err := os.Stat(target); err == nil {
+		s.fail(locales.DocsRenameFailed(), errors.New(locales.DocsRenameExists()))
+		return false
+	}
+	if err := os.Rename(current.Path, target); err != nil {
+		s.fail(locales.DocsRenameFailed(), err)
+		return false
+	}
+
+	// 文件如果已经链接到 FlowLog，链接也要指向新路径，否则侧边栏会指向旧文件。
+	if link := s.linkByPath(current.Path); link != nil {
+		ctx := context.Background()
+		_ = s.repo.RemoveLink(ctx, link.ID)
+		updated := LinkedFile{
+			ID: link.ID, Path: target, AddedAt: link.AddedAt, LastOpenedAt: time.Now(),
+		}
+		if err := s.repo.AddLink(ctx, updated); err == nil {
+			next := append([]LinkedFile{}, s.linkList...)
+			for index := range next {
+				if next[index].ID == link.ID {
+					next[index] = updated
+				}
+			}
+			s.publishLinks(next)
+		}
+	}
+
+	document := Document{Path: target, Name: DocumentName(target), Content: current.Content}
+	s.open.Set(OpenFile{
+		Path:     document.Path,
+		Name:     document.Name,
+		Content:  document.Content,
+		Dirty:    current.Dirty,
+		External: s.computeExternal(target),
+	})
+	s.success(locales.CommonUpdated(), document.Name)
+	s.RefreshTrees()
+	return true
+}
+
 // LinkCurrent 把当前文稿加入已链接文件列表并持久化，重启后仍然显示。
 //
 // 链接只记录路径，不复制文件内容；已经链接过的文件不会重复添加。

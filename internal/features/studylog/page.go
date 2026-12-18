@@ -193,8 +193,8 @@ func dayCard(service *Service, date string) ui.Element {
 
 	card := ui.Column().
 		Style(
-			s.Padding(20, 22),
-			s.Gap(14),
+			s.Padding(18, 20),
+			s.Gap(12),
 			s.Radius(design.RadiusMD),
 			s.Background(design.CardSurface()),
 			design.CardShadow(),
@@ -231,10 +231,7 @@ func dayCard(service *Service, date string) ui.Element {
 				return
 			}
 
-			for index, entry := range entries {
-				if index > 0 {
-					components.Divider()
-				}
+			for _, entry := range entries {
 				entryBlock(service, entry, query)
 			}
 		})
@@ -300,41 +297,54 @@ func dayCardHeader(
 func entryBlock(service *Service, entry Entry, query string) {
 	palette := design.PaletteOf()
 
-	ui.Column().Key("entry-" + entry.ID).Style(s.Gap(9)).Children(func() {
-		ui.Row().Style(s.Gap(design.SpaceSM), s.Align(s.Center)).Children(func() {
-			components.Chip(entry.Subject, components.TonePrimary)
-			if topic := entry.TopicLine(); topic != "" {
-				highlightedText(topic, query, design.FontSmall, palette.OnSurfaceVariant).
-					Style(s.SingleLine(true), s.Grow(1))
-			} else {
-				ui.Spacer()
-			}
-			if entry.Minutes > 0 {
-				components.IconText(icon.Clock, utils.FormatMinutes(entry.Minutes), design.FontCaption, palette.OnSurfaceVariant)
-			}
-			if writtenAt := utils.FormatClock(entry.CreatedAt); writtenAt != "" {
-				ui.Text(writtenAt).
-					Style(s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant), s.SingleLine(true))
-			}
-			components.IconButton("edit-entry-"+entry.ID, locales.StudyEditEntry(), icon.Pen, func() {
-				service.OpenEditor(entry.Date, entry.ID)
-			})
-		})
-
-		if len(entry.Points) > 0 {
-			ui.Column().Style(s.Gap(6), s.Padding(0, 2)).Children(func() {
-				for _, point := range entry.Points {
-					pointRow(service, entry.ID, point, query)
+	// 一条记录是一块“内嵌面板”：左边一条主色竖线区分层次，上面一行是科目与
+	// 章节定位，下面是要点与备注；记录之间用留白分开，不再靠分隔线硬切。
+	ui.Row().Key("entry-"+entry.ID).Style(
+		s.Align(s.Stretch), s.Gap(12), s.Padding(12, 14),
+		s.Radius(design.RadiusSM), s.Background(design.InsetSurface()),
+	).Children(func() {
+		ui.Box().Style(
+			s.Width(3), s.Radius(2), s.Background(palette.Primary.Alpha(0.60)),
+		)
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(8)).Children(func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				components.Chip(entry.Subject, components.TonePrimary)
+				if topic := entry.TopicLine(); topic != "" {
+					highlightedText(topic, query, design.FontCaption, palette.OnSurfaceVariant).
+						Style(s.SingleLine(true), s.Grow(1))
+				} else {
+					ui.Spacer()
 				}
+				if entry.Minutes > 0 {
+					components.IconText(icon.Clock, utils.FormatMinutes(entry.Minutes), design.FontCaption, palette.OnSurfaceVariant)
+				}
+				if writtenAt := utils.FormatClock(entry.CreatedAt); writtenAt != "" {
+					ui.Text(writtenAt).
+						Style(s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant), s.SingleLine(true))
+				}
+				components.IconButton("edit-entry-"+entry.ID, locales.StudyEditEntry(), icon.Pen, func() {
+					service.OpenEditor(entry.Date, entry.ID)
+				})
 			})
-		}
 
-		if note := strings.TrimSpace(entry.Note); note != "" {
-			components.InsetPanel(func() {
-				highlightedText(note, query, design.FontBody, palette.OnSurfaceVariant).
-					Style(s.LineHeight(1.55), s.Grow(1))
-			})
-		}
+			if len(entry.Points) > 0 {
+				ui.Column().Style(s.Gap(5)).Children(func() {
+					for _, point := range entry.Points {
+						pointRow(service, entry.ID, point, query)
+					}
+				})
+			}
+
+			if note := strings.TrimSpace(entry.Note); note != "" {
+				ui.Column().Style(
+					s.Padding(8, 10), s.Radius(design.RadiusXS),
+					s.Background(palette.SurfaceContainerLowest.Alpha(0.55)),
+				).Children(func() {
+					highlightedText(note, query, design.FontSmall, palette.OnSurfaceVariant).
+						Style(s.LineHeight(1.55), s.Grow(1))
+				})
+			}
+		})
 	})
 }
 

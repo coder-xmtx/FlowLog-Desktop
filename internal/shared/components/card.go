@@ -13,7 +13,7 @@ import (
 // 靠层次而不是边框区分。参数 content 在卡片内构建内容。
 func Card(content func()) ui.Element {
 	return ui.Column().Style(s.Of(
-		s.Padding(20), s.Gap(14), s.Radius(design.RadiusMD),
+		s.Padding(18), s.Gap(12), s.Radius(design.RadiusMD),
 		s.Background(design.CardSurface()),
 		design.CardShadow(),
 	)).Children(content)

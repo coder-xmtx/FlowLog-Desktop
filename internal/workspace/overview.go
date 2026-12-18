@@ -82,7 +82,7 @@ func overview(deps Deps, page *ui.Signal[RecordsPage]) ui.Element {
 
 	return ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 		// 页头：问候语与日期。
-		ui.Column().Style(s.Padding(26, 32, 6), s.Gap(2)).Children(func() {
+		ui.Column().Style(s.Padding(22, 32, 2), s.Gap(2)).Children(func() {
 			ui.Text(func() string {
 				greeting := greetingByHour(deps.Clock.Now.Get().Hour())
 				if name := strings.TrimSpace(deps.Settings.Settings().Get().DisplayName); name != "" {
@@ -90,20 +90,20 @@ func overview(deps Deps, page *ui.Signal[RecordsPage]) ui.Element {
 				}
 				return greeting
 			}).Style(
-				s.FontSize(design.FontDisplay), s.FontWeight(600), s.LetterSpacing(-0.6),
+				s.FontSize(design.FontTitle), s.FontWeight(600), s.LetterSpacing(-0.4),
 				s.SingleLine(true), s.TextColor(palette.OnSurface),
 			)
 			ui.Text(func() string {
 				today := deps.Clock.Today.Get()
 				return utils.DisplayDateFull(today) + " · " + utils.Weekday(utils.MustDate(today))
 			}).Style(
-				s.FontSize(design.FontBody), s.TextColor(palette.OnSurfaceVariant),
+				s.FontSize(design.FontSmall), s.TextColor(palette.OnSurfaceVariant),
 				s.SingleLine(true),
 			)
 		})
 
 		ui.ScrollView().Scrollbars(false).Style(
-			s.Grow(1), s.Padding(6, 32, 28), s.Gap(18),
+			s.Grow(1), s.Padding(2, 32, 24), s.Gap(16),
 		).Children(func() {
 			wallpaperHero(deps)
 			overviewStats(deps)
@@ -128,7 +128,7 @@ func wallpaperHero(deps Deps) ui.Element {
 	palette := design.PaletteOf()
 
 	hero := ui.Box().Style(
-		s.Height(236), s.Radius(design.RadiusLG), s.Overflow(s.Clip),
+		s.Height(170), s.Radius(design.RadiusLG), s.Overflow(s.Clip),
 		s.Background(palette.PrimaryContainer),
 	)
 
@@ -181,15 +181,15 @@ func wallpaperHero(deps Deps) ui.Element {
 
 		ui.Column().Style(
 			s.Width(s.Fill), s.Height(s.Fill),
-			s.Justify(s.End), s.Gap(10),
-			// 左 28 让文案贴住卡片，右 120 给右下角的下载按钮留出位置。
-			s.Padding(26, 120, 26, 28),
+			s.Justify(s.End), s.Gap(5),
+			// 左 24 对齐卡片，右 92 给右下角的下载按钮留出位置。
+			s.Padding(16, 92, 16, 18),
 		).Children(func() {
 			components.IconTextDynamic(icon.Sparkle, locales.OverviewDailyLabel,
 				func() float32 { return design.FontCaption }, labelColor)
 			ui.Text(func() string { return quoteOf(deps.Clock.Today.Get()) }).Style(
-				s.FontSize(design.FontHero), s.FontWeight(600), s.LineHeight(1.4),
-				s.TextColor(quoteColor), s.MaxWidth(680),
+				s.FontSize(design.FontLead), s.FontWeight(600), s.LineHeight(1.35),
+				s.TextColor(quoteColor), s.MaxWidth(640), s.MaxLines(2),
 			)
 			ui.Text(func() string {
 				image := deps.Wallpaper.Image().Get()
@@ -203,7 +203,7 @@ func wallpaperHero(deps Deps) ui.Element {
 				return locales.WallpaperCredit(credit)
 			}).Style(
 				s.FontSize(design.FontTiny), s.TextColor(creditColor),
-				s.SingleLine(true), s.MaxWidth(680),
+				s.SingleLine(true), s.MaxWidth(640),
 			)
 		})
 
@@ -212,13 +212,12 @@ func wallpaperHero(deps Deps) ui.Element {
 			if deps.Wallpaper.Background().Get() == nil {
 				return
 			}
-			c := design.PaletteOf()
 			button := ui.ButtonBase().Key("wallpaper-download").
 				Label(locales.WallpaperDownload()).
 				Tooltip(locales.WallpaperDownload()).
 				Style(
-					s.Position(s.Absolute), s.Right(14), s.Bottom(14),
-					s.Width(36), s.Height(36), s.Radius(18),
+					s.Position(s.Absolute), s.Right(12), s.Bottom(12),
+					s.Width(32), s.Height(32), s.Radius(16),
 					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 					s.Background(s.RGBA(255, 255, 255, 0.16)),
 					s.Hover(s.Background(s.RGBA(255, 255, 255, 0.28))),
@@ -226,11 +225,10 @@ func wallpaperHero(deps Deps) ui.Element {
 				)
 			button.Children(func() {
 				ui.Icon(icon.Download).Style(
-					s.Width(17), s.Height(17), s.TextColor(s.RGBA(255, 255, 255, 0.95)),
+					s.Width(15), s.Height(15), s.TextColor(s.RGBA(255, 255, 255, 0.95)),
 				)
 			})
 			button.OnClick(deps.Wallpaper.Download)
-			_ = c
 		})
 	})
 
@@ -241,7 +239,7 @@ func wallpaperHero(deps Deps) ui.Element {
 //
 // 参数 deps 提供学记服务，数字都从它的统计里来。
 func overviewStats(deps Deps) ui.Element {
-	return ui.Row().Style(s.Gap(14)).Children(func() {
+	return ui.Row().Style(s.Gap(12)).Children(func() {
 		statCard(icon.Sparkle, locales.OverviewStreak(), func() string {
 			return locales.OverviewDaysValue(deps.Studylog.Stats().Streak)
 		})
@@ -260,16 +258,16 @@ func overviewStats(deps Deps) ui.Element {
 func statCard(svg *ui.SVG, label string, value func() string) ui.Element {
 	palette := design.PaletteOf()
 	return ui.Column().Style(
-		s.Grow(1), s.Padding(18), s.Gap(12), s.Radius(design.RadiusMD),
+		s.Grow(1), s.Padding(16, 18), s.Gap(8), s.Radius(design.RadiusMD),
 		s.Background(design.CardSurface()), design.CardShadow(),
 	).Children(func() {
-		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(
-				s.Width(34), s.Height(34), s.Radius(17), s.Background(palette.PrimaryContainer),
+				s.Width(28), s.Height(28), s.Radius(14), s.Background(palette.PrimaryContainer),
 				s.Align(s.Center), s.Justify(s.Center),
 			).Children(func() {
 				ui.Icon(svg).Style(
-					s.Width(18), s.Height(18), s.TextColor(palette.OnPrimaryContainer),
+					s.Width(15), s.Height(15), s.TextColor(palette.OnPrimaryContainer),
 				)
 			})
 			ui.Text(label).Style(
@@ -290,63 +288,59 @@ func statCard(svg *ui.SVG, label string, value func() string) ui.Element {
 func todayLearning(deps Deps, page *ui.Signal[RecordsPage]) ui.Element {
 	palette := design.PaletteOf()
 	const maxShown = 3
+	openStudy := func() { page.Set(RecordsStudy) }
 
-	return components.SectionCard(locales.OverviewTodayLearning(), "", func() {
-		ui.Dynamic(func() {
-			today := deps.Clock.Today.Get()
-			entries := deps.Studylog.DayOf(today).Entries
-			if len(entries) == 0 {
-				components.EmptyState(icon.Book, locales.OverviewNoEntriesToday(),
-					locales.OverviewNoEntriesHint(), locales.OverviewWriteToday(), func() {
-						deps.Studylog.OpenEditor(today, "")
-						page.Set(RecordsStudy)
-					})
-				return
-			}
+	return overviewCard(locales.OverviewTodayLearning(), "overview-view-study",
+		locales.CommonViewAll(), openStudy, func() {
+			ui.Dynamic(func() {
+				today := deps.Clock.Today.Get()
+				entries := deps.Studylog.DayOf(today).Entries
+				if len(entries) == 0 {
+					emptyOverviewHint(icon.Book, locales.OverviewNoEntriesToday(),
+						locales.OverviewNoEntriesHint(), locales.OverviewWriteToday(), func() {
+							deps.Studylog.OpenEditor(today, "")
+							page.Set(RecordsStudy)
+						})
+					return
+				}
 
-			ui.Column().Style(s.Gap(12)).Children(func() {
-				for index, entry := range entries {
-					if index == maxShown {
-						break
-					}
-					ui.Column().Style(s.Gap(5)).Children(func() {
-						ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-							components.Chip(entry.Subject, components.TonePrimary)
-							if topic := entry.TopicLine(); topic != "" {
-								ui.Text(topic).Style(
-									s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
-									s.SingleLine(true), s.Grow(1),
+				ui.Column().Style(s.Gap(10)).Children(func() {
+					for index, entry := range entries {
+						if index == maxShown {
+							break
+						}
+						ui.Column().Style(s.Gap(3)).Children(func() {
+							ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+								components.Chip(entry.Subject, components.TonePrimary)
+								if topic := entry.TopicLine(); topic != "" {
+									ui.Text(topic).Style(
+										s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
+										s.SingleLine(true), s.Grow(1),
+									)
+								}
+							})
+							summary := ""
+							if len(entry.Points) > 0 {
+								summary = entry.Points[0].Text
+							} else if strings.TrimSpace(entry.Note) != "" {
+								summary = utils.FirstLine(entry.Note)
+							}
+							if summary != "" {
+								ui.Text(summary).Style(
+									s.FontSize(design.FontSmall), s.TextColor(palette.OnSurfaceVariant),
+									s.SingleLine(true),
 								)
 							}
 						})
-						summary := ""
-						if len(entry.Points) > 0 {
-							summary = entry.Points[0].Text
-						} else if strings.TrimSpace(entry.Note) != "" {
-							summary = utils.FirstLine(entry.Note)
-						}
-						if summary != "" {
-							ui.Text(summary).Style(
-								s.FontSize(design.FontBody), s.TextColor(palette.OnSurfaceVariant),
-								s.SingleLine(true),
-							)
-						}
-					})
-				}
-				if extra := len(entries) - maxShown; extra > 0 {
-					ui.Text(locales.OverviewMoreEntries(extra)).Style(
-						s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
-					)
-				}
-			})
-
-			ui.Row().Children(func() {
-				components.TextButton("overview-view-study", locales.OverviewViewAllStudy(), func() {
-					page.Set(RecordsStudy)
+					}
+					if extra := len(entries) - maxShown; extra > 0 {
+						ui.Text(locales.OverviewMoreEntries(extra)).Style(
+							s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
+						)
+					}
 				})
 			})
 		})
-	})
 }
 
 // dueTodos 是“待办提醒”卡片：近两天到期的待办（含已过期）。
@@ -354,46 +348,89 @@ func todayLearning(deps Deps, page *ui.Signal[RecordsPage]) ui.Element {
 // 参数 deps 提供待办服务，page 用来跳到待办页。
 func dueTodos(deps Deps, page *ui.Signal[RecordsPage]) ui.Element {
 	palette := design.PaletteOf()
+	openTodos := func() { page.Set(RecordsTodo) }
 
-	return components.SectionCard(locales.OverviewTodoReminders(), "", func() {
-		ui.Dynamic(func() {
-			today := deps.Clock.Today.Get()
-			due := deps.Todo.DueSoon(today)
-			if len(due) == 0 {
-				ui.Text(locales.OverviewNoDueSoon()).Style(
-					s.FontSize(design.FontBody), s.TextColor(palette.OnSurfaceVariant),
-				)
-				ui.Row().Children(func() {
-					components.TonalButton("overview-view-todos", locales.OverviewViewTodos(), nil, func() {
-						page.Set(RecordsTodo)
-					})
-				})
-				return
-			}
-
-			ui.Column().Style(s.Gap(2)).Children(func() {
-				for index, item := range due {
-					if index == 4 {
-						break
-					}
-					overviewTodoRow(deps, item, today)
+	return overviewCard(locales.OverviewTodoReminders(), "overview-view-todos",
+		locales.CommonViewAll(), openTodos, func() {
+			ui.Dynamic(func() {
+				today := deps.Clock.Today.Get()
+				due := deps.Todo.DueSoon(today)
+				if len(due) == 0 {
+					emptyOverviewHint(icon.Inbox, locales.OverviewNoDueSoon(),
+						locales.TodoAddHint(), "", nil)
+					return
 				}
-			})
-			if extra := len(due) - 4; extra > 0 {
-				ui.Text(locales.OverviewMoreTodos(extra)).Style(
-					s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
-				)
-			}
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+
+				ui.Column().Style(s.Gap(2)).Children(func() {
+					for index, item := range due {
+						if index == 4 {
+							break
+						}
+						overviewTodoRow(deps, item, today)
+					}
+				})
+				if extra := len(due) - 4; extra > 0 {
+					ui.Text(locales.OverviewMoreTodos(extra)).Style(
+						s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
+					)
+				}
 				ui.Text(locales.OverviewPending(len(due))).Style(
 					s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
+					s.Padding(2, 6, 0),
 				)
-				ui.Spacer()
-				components.TextButton("overview-all-todos", locales.CommonViewAll(), func() {
-					page.Set(RecordsTodo)
-				})
 			})
 		})
+}
+
+// overviewCard 是概览页的一张卡片：标题行（带可选的“查看全部”文字按钮）与内容。
+//
+// 参数 title 是卡片标题，actionKey 是“查看全部”的稳定身份，actionLabel 是它的
+// 文字（空字符串表示不显示），onAction 是点击动作，body 构建卡片内容。
+func overviewCard(title, actionKey, actionLabel string, onAction func(), body func()) ui.Element {
+	return components.Card(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			components.SectionTitle(title)
+			ui.Spacer()
+			if actionLabel != "" && onAction != nil {
+				components.TextButton(actionKey, actionLabel, onAction)
+			}
+		})
+		body()
+	})
+}
+
+// emptyOverviewHint 是概览卡片里“还没有内容”时的引导：小图标、两行说明与
+// 一个文字按钮，左对齐，不用大块居中空状态，避免和上下的卡片对不齐。
+//
+// 参数 svg 是图标，title 与 description 是两行说明，action 是按钮文字
+// （空字符串表示不显示），onAction 是按钮动作。
+func emptyOverviewHint(svg *ui.SVG, title, description, action string, onAction func()) {
+	palette := design.PaletteOf()
+	ui.Row().Style(s.Gap(12), s.Align(s.Center), s.Padding(2, 0)).Children(func() {
+		ui.Box().Style(
+			s.Width(34), s.Height(34), s.Radius(17),
+			s.Background(palette.SurfaceContainerHigh),
+			s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		).Children(func() {
+			ui.Icon(svg).Style(
+				s.Width(17), s.Height(17), s.TextColor(palette.OnSurfaceVariant),
+			)
+		})
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+			ui.Text(title).Style(
+				s.FontSize(design.FontBody), s.FontWeight(600),
+				s.TextColor(palette.OnSurface), s.SingleLine(true),
+			)
+			if description != "" {
+				ui.Text(description).Style(
+					s.FontSize(design.FontCaption), s.TextColor(palette.OnSurfaceVariant),
+					s.SingleLine(true),
+				)
+			}
+		})
+		if action != "" && onAction != nil {
+			components.TextButton("overview-empty-action", action, onAction)
+		}
 	})
 }
 

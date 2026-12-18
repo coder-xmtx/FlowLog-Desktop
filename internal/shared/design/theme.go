@@ -18,23 +18,23 @@ import (
 // 正文 15/400，说明 13/400，极小号 12/500。
 const (
 	// FontDisplay 是概览页的问候语。
-	FontDisplay float32 = 34
+	FontDisplay float32 = 31
 	// FontTitle 是页面标题。
-	FontTitle float32 = 28
+	FontTitle float32 = 25
 	// FontHero 是寄语、统计数字。
-	FontHero float32 = 26
+	FontHero float32 = 23
 	// FontHeading 是弹窗标题、导航图标字号。
-	FontHeading float32 = 22
+	FontHeading float32 = 19
 	// FontLead 是区块标题、空状态标题。
-	FontLead float32 = 17
+	FontLead float32 = 16
 	// FontBody 是正文：要点、待办、备注。
-	FontBody float32 = 15
+	FontBody float32 = 14
 	// FontSmall 是次要正文：科目、日期、设置项的值。
-	FontSmall float32 = 14
+	FontSmall float32 = 13
 	// FontCaption 是说明文字、徽标、按钮里的小字。
-	FontCaption float32 = 13
+	FontCaption float32 = 12
 	// FontTiny 是极小号：日历、版本号、字段提示。
-	FontTiny float32 = 12
+	FontTiny float32 = 11
 )
 
 // BodyLineHeight 是正文的行高倍数：中文在 1.6 左右读起来最舒服。
@@ -61,19 +61,19 @@ const (
 	// ButtonHeight 是胶囊按钮的高度。
 	ButtonHeight float32 = 40
 	// IconButtonSize 是只有图标的方形按钮边长。
-	IconButtonSize float32 = 36
+	IconButtonSize float32 = 34
 	// NavItemHeight 是侧边栏导航项的高度。
-	NavItemHeight float32 = 44
+	NavItemHeight float32 = 40
 	// ListRowHeight 是列表行（待办、文件）的高度。
-	ListRowHeight float32 = 44
+	ListRowHeight float32 = 40
 	// TitleBarHeight 是自绘标题栏的高度。
-	TitleBarHeight float32 = 48
+	TitleBarHeight float32 = 44
 	// SidebarWidthRecords 是记录模式侧边栏宽度。
 	SidebarWidthRecords float32 = 236
 	// SidebarWidthDocuments 是文稿模式侧边栏宽度。
 	SidebarWidthDocuments float32 = 264
 	// PageMaxWidth 是设置页等内容区的最大宽度。
-	PageMaxWidth float32 = 880
+	PageMaxWidth float32 = 1120
 	// ReadingMaxWidth 是 Markdown 阅读视图的最大正文宽度。
 	ReadingMaxWidth float32 = 720
 )
