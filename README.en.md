@@ -1,3 +1,10 @@
+> [!warning]
+> This repository is currently archived and maintenance is paused for now.
+>
+> The first development was so bad, and I don't have much time or energy left.
+>
+> AI has almost dampened my interest in development.
+
 <p align="center">
   <img src="resources/icon.png" width="72" alt="FlowLog icon">
 </p>
@@ -10,7 +17,7 @@
 
 <p align="center">
   <a href="README.md">简体中文</a> ·
-  <a href="README.en.md">English</a>
+  English
 </p>
 
 <p align="center">
